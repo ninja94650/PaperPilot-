@@ -1,17 +1,19 @@
-Status: Month 1 — Foundation in progress. Project start: 24 November 2026. Last reviewed: 27 November 2026.
+# PaperPilot 0.2 — Advanced Document Workspace
 
-## Current engineering checkpoint — 27 November 2026
+Status: Month 1 — Foundation in progress. Project start: 24 November 2026. Last reviewed: 29 November 2026.
 
-- **Schedule of record:** Month 1 — Foundation. Do not advance to Month 2 while authentication, tenant isolation, secure upload, private storage, API contracts, threat model and release gates remain incomplete.
-- **Current main:** `12872cb7fca9c93d878dba0ab13eb3426f8e291d`. The current component-based dashboard is active; the older malformed `runPdfAction` block is not present in this implementation. The inspected PDF helper exports are unique.
-- **Production:** Vercel deployment `dpl_suBim8Tq3Mnd7gdSxosdGhwNXrQw` is READY for the exact main SHA. This verifies the hosting build only, not secure document-processing readiness.
-- **CI baseline:** [PR #9](https://github.com/ninja94650/PaperPilot-/pull/9) adds a read-only GitHub Actions workflow, functional PDF tests, a PostCSS 8.5.33 security override and lockfile, direct-dependency licence register, and CycloneDX SBOM/audit artifacts. The workflow has `contents: read` only and never pushes generated commits.
-- **Verified first CI run:** [run #354](https://github.com/ninja94650/PaperPilot-/actions/runs/45982736449) passed on commit `43f61b2a2478a6bc88b8cb5d8eec2bdff30d6b50`: `npm ci`, `npm audit --audit-level=high` (0 vulnerabilities), 12/12 functional/workspace tests, licensing-register generation and drift check, CycloneDX SBOM generation/validation, TypeScript typecheck and Next.js production build. The run uploaded the SBOM and npm audit report as a workflow artifact.
-- **Preview:** the exact first PR #9 head has a READY preview at https://paperpilot-e0o92n5fb-ninja94650-5268.vercel.app. It is not production.
-- **Older PRs:** PR #8 is non-mergeable against the newer main and overlaps the current dashboard implementation; do not merge it wholesale. PR #7 is a separate Office workspace branch based on older main; its tests apply only to that branch.
-- **Upload security blocker:** current `handleSaveToCloud` uploads directly to the private `documents` bucket and inserts metadata with status `ready`. There is no quarantine/scan-pending promotion gate. Private bucket/RLS policies do not replace magic-byte validation, malware scanning, OOXML expansion limits or isolated workers.
-- **Supabase guardrail:** no Supabase schema, auth or storage changes were made; the installed skill catalogue returned no Supabase skill.
-- **Vercel quota:** the team is on Hobby. Exact remaining deployment headroom and account-wide spend are not exposed by the available API. No manual deployment or paid provisioning was performed.
+## Current engineering checkpoint — 29 November 2026
+
+- **Schedule of record:** Month 1 — Foundation. Do not advance to Month 2 while authentication, explicit tenant/account isolation, secure upload/quarantine, private storage, API contracts, threat model and release gates remain incomplete.
+- **Current main:** \`12872cb7fca9c93d878dba0ab13eb3426f8e291d\`. Main has the existing Next.js workspace and Supabase client integration, but no CI workflow or automated test directory.
+- **CI baseline:** [PR #9](https://github.com/ninja94650/PaperPilot-/pull/9) is still an open draft based directly on current main. Its previously verified head was \`af4f242ae7d66006d097fc18f8edb2113bac5adb\`; [run #355](https://github.com/ninja94650/PaperPilot-/actions/runs/45982971936) passed 12/12 PDF/workspace tests, \`npm ci\`, high/critical npm audit (0 advisories), licensing-register drift check, CycloneDX SBOM validation, typecheck and Next.js build. This checkpoint adds documentation/config/test coverage; the new exact head must pass CI before review.
+- **Current upload finding:** \`handleSaveToCloud\` uploads directly to the private \`documents\` bucket and inserts \`status: "ready"\`. The migration's owner-scoped UPDATE policy does not make status/storage metadata server-only; authenticated users also have client write grants on processing-job rows. The status enum has no quarantine/scan-pending state. See [Issue #10](https://github.com/ninja94650/PaperPilot-/issues/10).
+- **Security documentation:** this PR adds a draft [threat model](threat-model.md) and records the observed current-state gaps, trust boundaries, required state machine, worker isolation and acceptance tests. It is not a security sign-off.
+- **Hosting decision:** no zero-cost, commercially eligible, production-usable scanner/worker host has been verified. Vercel Hobby is non-commercial; Cloudflare Workers Free is a lightweight edge runtime, not a ClamAV/native parser worker; Render Free background workers require paid compute. See [ADR-0001](adr/ADR-0001-zero-spend-hosting.md) and [Issue #11](https://github.com/ninja94650/PaperPilot-/issues/11).
+- **Deployment churn:** this PR adds a branch-specific Vercel Git deployment disable entry for \`chore/month1-ci-pdf-tests-20261127\`; it does not disable \`main\`. The config is covered by a regression test. Verify the Vercel API after the push; do not assume the setting worked until no new preview deployment is observed.
+- **Vercel usage:** the latest read-only team-scoped query returned zero deployment records in the preceding 24 hours. The billing API still returns \`costs_not_found\`, and remaining monthly build/storage usage is not exposed. No paid provisioning was performed; account-wide zero spend cannot be certified.
+- **Supabase guardrail:** the installed skill catalogue returned no Supabase skill. No Supabase connector action, live schema/storage mutation or auth setting change was attempted.
+- **Older PRs:** PR #8 is based on older main and overlaps current implementation; do not merge it wholesale. PR #7 is a separate Office workspace branch based on older main; its results do not establish current-main security. Keep Office Studio pilot-only.
 
 ## Approved six-month delivery schedule of record
 

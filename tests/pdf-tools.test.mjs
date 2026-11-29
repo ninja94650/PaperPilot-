@@ -156,3 +156,16 @@ test("the current workspace keeps its editor and document studios wired", async 
   assert.ok(dashboard.includes("saveAutosaveSession"));
   assert.ok(dashboard.includes("loadAutosaveSession"));
 });
+
+test("Vercel skips auto-deploys for the maintenance PR branch without disabling main", async () => {
+  const config = JSON.parse(
+    await readFile(new URL("../vercel.json", import.meta.url), "utf8")
+  );
+
+  assert.equal(
+    config.git?.deploymentEnabled?.["chore/month1-ci-pdf-tests-20261127"],
+    false
+  );
+  assert.equal(config.git?.deploymentEnabled?.main, undefined);
+});
+
