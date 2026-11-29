@@ -3,7 +3,7 @@
 - **Date:** 29 November 2026
 - **Status:** Proposed hold; no new provider approved
 - **Decision owners:** Project owner / engineering
-- **Related:** [Threat model](../threat-model.md), [Issue #11](https://github.com/ninja94650/PaperPilot-/issues/11), [architecture reference](../../document-processing-saas-architecture.md)
+- **Related:** [Threat model](../threat-model.md), [Issue #11](https://github.com/ninja94650/PaperPilot-/issues/11), Primary technical reference: document-processing-saas-architecture.md (project Library document; not copied into this repository)
 
 ## Context
 
@@ -15,7 +15,7 @@ A free web/API endpoint is not sufficient: the scanner needs persistent, isolate
 
 ### Vercel Hobby
 
-The project is connected to a Vercel team previously identified as Hobby. The latest read-only team query returned team metadata but did not expose the plan or remaining usage. The billing-charges API returned \`costs_not_found\`; this is not evidence of zero account-wide spend.
+The project is connected to a Vercel team previously identified as Hobby. The latest read-only team query returned team metadata but did not expose the plan or remaining usage. The billing-charges API returned `costs_not_found`; this is not evidence of zero account-wide spend.
 
 Vercel's current official guidance says Hobby is for personal/non-commercial use; commercial usage requires Pro or Enterprise:
 

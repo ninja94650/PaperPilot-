@@ -2,7 +2,7 @@
 
 **Status:** Draft for engineering review; not a security sign-off  
 **Reviewed:** 29 November 2026  
-**Reference:** \`document-processing-saas-architecture.md\`, especially §§3, 8, 9, 12 and 14
+**Reference:** `document-processing-saas-architecture.md`, especially §§3, 8, 9, 12 and 14
 
 ## 1. Scope and security objectives
 
@@ -23,12 +23,12 @@ Security objectives:
 
 The following are source-level observations, not claims about live Supabase policy state:
 
-- The dashboard uploads from the browser directly to the private \`documents\` Storage bucket.
-- After upload, the browser inserts a \`public.documents\` row with \`status: "ready"\`.
-- The current migration defines document states \`uploaded\`, \`processing\`, \`ready\` and \`failed\`; it has no quarantine, scan-pending, scanning or rejected state.
+- The dashboard uploads from the browser directly to the private `documents` Storage bucket.
+- After upload, the browser inserts a `public.documents` row with `status: "ready"`.
+- The current migration defines document states `uploaded`, `processing`, `ready` and `failed`; it has no quarantine, scan-pending, scanning or rejected state.
 - The migration's owner-scoped document RLS policies allow authenticated users to insert and update their own rows. The update policy checks ownership but does not make fields such as status, MIME type, size or storage path server-only.
-- The migration grants authenticated users select/insert/update/delete on \`public.documents\` and \`public.processing_jobs\`. The job table also has owner-scoped client insert/update policies; client-written job state must not be trusted as worker evidence.
-- Storage policies scope objects in the \`documents\` bucket to a first path segment equal to the authenticated user's UUID. There is no separate quarantine/clean bucket boundary.
+- The migration grants authenticated users select/insert/update/delete on `public.documents` and `public.processing_jobs`. The job table also has owner-scoped client insert/update policies; client-written job state must not be trusted as worker evidence.
+- Storage policies scope objects in the `documents` bucket to a first path segment equal to the authenticated user's UUID. There is no separate quarantine/clean bucket boundary.
 - The cloud vault creates short-lived signed download URLs for rows it receives; the component does not independently verify a scan state before requesting a URL.
 - The repository currently has only a health API route and an auth callback route; no authoritative upload-intent, scan orchestration or job-processing API is present on main.
 - PR #9 adds a read-only CI/test baseline, but remains a draft and is not merged into main.
@@ -83,23 +83,23 @@ The following are source-level observations, not claims about live Supabase poli
 
 Recommended states:
 
-\`created → uploading → quarantined → scan_pending → scanning\`
+`created → uploading → quarantined → scan_pending → scanning`
 
-From \`scanning\`:
+From `scanning`:
 
-- \`ready\` only after signature/type checks, archive/XML policy and malware scan pass, and clean-object promotion succeeds.
-- \`rejected\` for malicious, malformed, unsupported or policy-violating input.
-- \`failed\` for exhausted infrastructure failure, without granting preview/processing access.
+- `ready` only after signature/type checks, archive/XML policy and malware scan pass, and clean-object promotion succeeds.
+- `rejected` for malicious, malformed, unsupported or policy-violating input.
+- `failed` for exhausted infrastructure failure, without granting preview/processing access.
 
 Invariants:
 
 - Only the upload-intent service creates upload authorization.
 - The client can write only to a random quarantine object key; it cannot write to clean storage.
-- The client cannot set \`owner_id\`, \`tenant_id\`, \`storage_path\`, \`scan_result\`, \`ready\`, worker/job status or output keys.
+- The client cannot set `owner_id`, `tenant_id`, `storage_path`, `scan_result`, `ready`, worker/job status or output keys.
 - A scanner event is authenticated, tenant/asset scoped, idempotent and tied to the exact quarantine object version/hash.
-- Scanner timeout, unavailable AV, malformed result, worker crash, duplicate event or failed promotion never produces \`ready\`.
+- Scanner timeout, unavailable AV, malformed result, worker crash, duplicate event or failed promotion never produces `ready`.
 - Clean promotion writes a new immutable object key; the original quarantine object is removed only after successful promotion and policy checks.
-- Preview, processing and clean-download URL issuance require server-confirmed \`ready\`.
+- Preview, processing and clean-download URL issuance require server-confirmed `ready`.
 - Rejected/abandoned quarantine objects are removed by a bounded retention process; originals are not silently deleted.
 
 ## 6. Worker isolation requirements
