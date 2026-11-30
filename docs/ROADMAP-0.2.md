@@ -1,8 +1,21 @@
 # PaperPilot 0.2 — Advanced Document Workspace
 
-Status: Month 1 — Foundation in progress. Project start: 24 November 2026. Last reviewed: 29 November 2026.
+Status: Month 1 — Foundation in progress. Project start: 24 November 2026. Last reviewed: 30 November 2026.
 
-## Current engineering checkpoint — 29 November 2026
+## Current engineering checkpoint — 30 November 2026
+
+- **Schedule of record:** Month 1 — Foundation. Project start remains 24 November 2026; do not advance to Month 2 while secure upload, tenant isolation, auth verification and release gates remain incomplete.
+- **Main branch:** unchanged at `12872cb7fca9c93d878dba0ab13eb3426f8e291d`. The current main dashboard still uploads directly to the private `documents` bucket and inserts a client-written `ready` row; the vault still requests signed URLs without checking scan state.
+- **PR #9:** remains open, draft and mergeable, based directly on current main. Head before this increment: `4ad2d122d9cea5fda0449be7b6ce065334dfaf1c`.
+- **OpenAPI upload contract:** added `docs/openapi/upload-api.json` with authenticated upload-intent, completion, asset-status and ready-only download URL operations. It requires idempotency, derives owner/tenant from validated auth, caps the initial object at 20 MiB, verifies SHA-256 and keeps storage paths private.
+- **Contract boundary:** the OpenAPI file is design-time only. No runtime route, database migration, bucket, scanner, queue, signed URL service or live Supabase setting was implemented by this increment. The contract's 202 completion response can only be `scan_pending`; a client cannot set asset or job state.
+- **Regression tests:** added `tests/upload-api-contract.test.mjs` using Node's built-in test/assert modules; no dependency or fixture license was added. Exact-head CI must verify the new tests.
+- **Security blocker:** Issue #10 remains open. Current main is not safe for untrusted cloud uploads because it has no quarantine/AV promotion gate or server-authoritative status transitions.
+- **Supabase guardrail:** the installed skill catalogue is empty; no Supabase connector, schema/storage mutation or auth setting change was attempted.
+- **Hosting/cost:** Vercel context still identifies the linked team as Hobby. A read-only deployment query for 29 November 10:16 UTC through 30 November 10:16 UTC returned zero deployments. Remaining build/storage quota and account-wide charges are not exposed; ₹0 cannot be independently certified. No paid resource was provisioned.
+- **Next:** implement the route and database transition boundary against this contract only after the Supabase skill/schema review and a compliant no-cost isolated worker path are available. Until then, uploads must not be represented as scanned or ready.
+
+## Previous engineering checkpoint — 29 November 2026
 
 - **Schedule of record:** Month 1 — Foundation. Do not advance to Month 2 while authentication, explicit tenant/account isolation, secure upload/quarantine, private storage, API contracts, threat model and release gates remain incomplete.
 - **Current main:** `12872cb7fca9c93d878dba0ab13eb3426f8e291d`. Main has the existing Next.js workspace and Supabase client integration, but no CI workflow or automated test directory.
@@ -30,7 +43,7 @@ Status: Month 1 — Foundation in progress. Project start: 24 November 2026. Las
 2. Implement quarantine upload intents and fail-closed scan state transitions; prevent preview/processing until clean-object promotion.
 3. Add authoritative magic-byte/type validation, archive/XML expansion limits, malware scanning and safe output promotion.
 4. Verify tenant-scoped private object access, signed URL expiry, retention and deletion end-to-end.
-5. Verify Supabase Auth redirects and actual confirmation-email delivery; complete the threat model and OpenAPI contracts.
+5. Implement the upload-intent and scan-state routes against [the upload OpenAPI contract](openapi/upload-api.json); verify Supabase Auth redirects and actual confirmation-email delivery.
 6. Review transitive licences and the SBOM before any public release.
 
 

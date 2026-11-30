@@ -1,0 +1,701 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PaperPilot Upload API",
+    "version": "0.1.0",
+    "description": "Month 1 design-time contract for authenticated uploads, quarantine completion, asset status, and clean downloads. This file is a contract only: the routes are not implemented or live on the current main branch or this PR. Do not advertise these endpoints as available until server, storage, worker, and integration acceptance tests pass."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Uploads",
+      "description": "Quarantine-only upload intents and completion."
+    },
+    {
+      "name": "Assets",
+      "description": "Tenant-scoped asset status and clean-download authorization."
+    }
+  ],
+  "security": [
+    {
+      "supabaseAccessToken": []
+    }
+  ],
+  "paths": {
+    "/v1/uploads": {
+      "post": {
+        "tags": [
+          "Uploads"
+        ],
+        "operationId": "createUploadIntent",
+        "summary": "Create a short-lived quarantine upload intent",
+        "description": "The server validates the Supabase access token with Supabase Auth and derives the user and tenant membership server-side. The request must not contain owner IDs, tenant IDs, object keys, storage paths, or asset states. The returned URL is scoped to one random object in private quarantine storage. The API must enforce the 20 MiB initial object cap and any stricter tenant quota before issuing it. Client MIME type and filename are untrusted hints; the scanner must validate file signatures after upload. Creating an intent never makes an asset ready.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUploadIntentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Quarantine upload intent created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadIntent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authentication.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency key reused with a different request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "File exceeds the configured object-size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Declared media type is not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Filename, checksum, or file metadata failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "User or tenant upload quota exceeded. Includes Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Quarantine storage or upload authorization is unavailable; no clean asset is created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/uploads/{uploadId}/complete": {
+      "post": {
+        "tags": [
+          "Uploads"
+        ],
+        "operationId": "completeUpload",
+        "summary": "Verify the uploaded quarantine object and enqueue scanning",
+        "description": "The server verifies that the upload belongs to the authenticated principal, that the quarantine object exists, and that its measured size and SHA-256 match the intent. In one durable transaction it records quarantine completion and an idempotent scan-outbox event. A first successful completion returns scan_pending, never ready. If the durable scan handoff cannot be recorded, return 503 and leave the asset inaccessible in quarantine.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/UploadId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteUploadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Idempotent replay; returns the current server-authoritative asset state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadCompletionReplay"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Upload verified and scan work durably queued. This response cannot claim ready.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadCompletionAccepted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authentication.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Upload intent does not exist or is not accessible to this principal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Upload is expired, already consumed with conflicting data, or cannot transition from its current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Measured object size exceeds the intent or configured limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Object checksum or metadata does not match the upload intent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Quarantine verification or durable scan handoff is unavailable. Asset remains non-ready.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/assets/{assetId}": {
+      "get": {
+        "tags": [
+          "Assets"
+        ],
+        "operationId": "getAssetStatus",
+        "summary": "Get an authorized asset's safe status",
+        "description": "The server scopes the lookup to the authenticated principal and resolved tenant. Missing and unauthorized assets return the same 404 response. This response never exposes bucket names, object keys, storage paths, scanner internals, or signed URLs.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AssetId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Safe asset status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authentication.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Asset does not exist or is not accessible to this principal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/assets/{assetId}/download-url": {
+      "post": {
+        "tags": [
+          "Assets"
+        ],
+        "operationId": "createCleanDownloadUrl",
+        "summary": "Issue a short-lived URL for a clean asset",
+        "description": "The server re-reads authoritative asset state and tenant ownership immediately before signing. Only state=ready after successful signature/type validation, archive/XML policy checks, malware scan, and immutable clean-object promotion is eligible. Quarantined, scanning, rejected, failed, and expired assets must never receive a download URL. URL lifetime must not exceed 60 seconds.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AssetId"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Short-lived clean-object URL issued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleanDownloadUrl"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authentication.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Asset does not exist or is not accessible to this principal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Asset is not in the server-authoritative ready state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "supabaseAccessToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Supabase access token. Server code must validate it through Supabase Auth (for example auth.getUser); decoding a JWT without signature and claim validation is not authentication."
+      }
+    },
+    "parameters": {
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "description": "Client-generated key reused for retries of the same logical request. Reuse with a different payload returns 409.",
+        "schema": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9._:-]{16,128}$"
+        }
+      },
+      "UploadId": {
+        "name": "uploadId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "AssetId": {
+        "name": "assetId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "schemas": {
+      "CreateUploadIntentRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fileName",
+          "declaredContentType",
+          "sizeBytes",
+          "sha256"
+        ],
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "Display name only. Reject path separators and control characters; never use it in an object key."
+          },
+          "declaredContentType": {
+            "type": "string",
+            "enum": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "application/msword",
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              "application/vnd.ms-powerpoint",
+              "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+            ],
+            "description": "Untrusted browser hint. Server-side magic-byte and parser validation remains mandatory."
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20971520,
+            "description": "Declared size in bytes; server must verify the measured object size after upload. 20 MiB is the initial cap inherited from the existing private bucket."
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[A-Fa-f0-9]{64}$",
+            "description": "Expected SHA-256 digest; server recomputes it from the quarantined object."
+          }
+        }
+      },
+      "UploadIntent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "uploadId",
+          "assetId",
+          "uploadUrl",
+          "expiresAt",
+          "requiredHeaders",
+          "state"
+        ],
+        "properties": {
+          "uploadId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Short-lived URL scoped to one private quarantine object and one upload method."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "requiredHeaders": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "state": {
+            "type": "string",
+            "const": "upload_pending"
+          }
+        }
+      },
+      "CompleteUploadRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sizeBytes",
+          "sha256"
+        ],
+        "properties": {
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20971520
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[A-Fa-f0-9]{64}$"
+          }
+        }
+      },
+      "UploadCompletionAccepted": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "assetId",
+          "state",
+          "acceptedAt"
+        ],
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "const": "scan_pending"
+          },
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "UploadCompletionReplay": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "assetId",
+          "state",
+          "updatedAt"
+        ],
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AssetState"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AssetState": {
+        "type": "string",
+        "enum": [
+          "upload_pending",
+          "quarantined",
+          "scan_pending",
+          "scanning",
+          "ready",
+          "rejected",
+          "failed",
+          "expired"
+        ]
+      },
+      "AssetStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "assetId",
+          "state",
+          "fileName",
+          "declaredContentType",
+          "sizeBytes",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AssetState"
+          },
+          "fileName": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "declaredContentType": {
+            "type": "string",
+            "enum": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "application/msword",
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              "application/vnd.ms-powerpoint",
+              "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+            ]
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20971520
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "errorCode": {
+            "type": "string",
+            "enum": [
+              "file_signature_mismatch",
+              "unsupported_format",
+              "malware_detected",
+              "archive_policy_violation",
+              "scan_failed",
+              "upload_expired"
+            ]
+          }
+        }
+      },
+      "CleanDownloadUrl": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "downloadUrl",
+          "expiresAt",
+          "expiresInSeconds"
+        ],
+        "properties": {
+          "downloadUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message",
+          "requestId",
+          "retryable"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "invalid_request",
+              "unauthorized",
+              "not_found",
+              "idempotency_conflict",
+              "file_too_large",
+              "unsupported_media_type",
+              "file_signature_mismatch",
+              "quota_exceeded",
+              "asset_not_ready",
+              "upload_expired",
+              "scanner_unavailable",
+              "internal_error"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "requestId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "retryable": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}
