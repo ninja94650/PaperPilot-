@@ -1,6 +1,19 @@
 # PaperPilot 0.2 — Advanced Document Workspace
 
-Status: Month 1 — Foundation in progress. Project start: 24 November 2026. Last reviewed: 30 November 2026.
+Status: Month 1 — Foundation in progress. Project start: 24 November 2026. Last reviewed: 1 December 2026.
+
+## Current engineering checkpoint — 1 December 2026
+
+- **Schedule of record:** Month 1 — Foundation. Project start remains 24 November 2026. Do not advance to Month 2 while tenant isolation, authenticated quarantine uploads, server-authoritative scan promotion, auth verification and zero-spend production hosting remain unresolved.
+- **Main branch:** unchanged at `12872cb7fca9c93d878dba0ab13eb3426f8e291d`. The main dashboard still uploads directly to the existing private documents bucket and writes a client-controlled ready status. No production code path was switched to the design-time upload contract.
+- **PR #9:** remains open, draft and mergeable on `chore/month1-ci-pdf-tests-20261127`. The existing exact-head CI run #359 passed before this increment; the new head's CI is pending.
+- **Upload preflight utility:** added `lib/server/upload-validation.ts`. It validates strict upload-intent metadata, idempotency key, filename safety and extension/MIME consistency, the 20 MiB cap, SHA-256 syntax, measured byte count, recomputed digest and PDF/image/Office signature prefixes.
+- **Fail-closed invariant:** the inspection result always reports `canPromoteToClean: false` and `requiresSandboxedParser: true`. OOXML signatures require separate archive inspection. This helper is not an AV scanner, parser, CDR, authorization check, storage route or clean-promotion service; it is not wired to a live upload endpoint.
+- **Documentation and contract:** added `docs/upload-validation.md`; aligned the OpenAPI filename description and contract regression test with the extension/MIME rule. No new package, dependency, binary or fixture licence was added.
+- **Local verification:** Node 22.16 synthetic preflight suite passed 18/18; isolated strict TypeScript check passed using a temporary local declaration for the built-in node:crypto API. Full repository CI on the final PR head is pending.
+- **Supabase guardrail:** the installed skill catalogue is still empty. No Supabase connector action, schema migration, storage policy, bucket or Auth setting was changed.
+- **Hosting/deployment:** the Vercel branch query still shows only the earlier READY previews for commits `43f61b2...` and `af4f242...`; no deployment for this increment was observed. Vercel project metadata reports Node 26.x while CI pins Node 22.16.0; reconcile this runtime difference before relying on deployment parity. Remaining free-tier headroom and account-wide charges are not exposed, so ₹0 cannot be independently certified.
+- **Next:** wire the preflight utility only after the Supabase skill/schema review and a verified commercially eligible zero-cost isolated scanner path. Implement server-only upload intent, tenant membership authorization, private quarantine storage, durable scan handoff and immutable clean promotion as one fail-closed pipeline.
 
 ## Current engineering checkpoint — 30 November 2026
 
