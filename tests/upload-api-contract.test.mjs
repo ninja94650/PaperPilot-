@@ -84,3 +84,8 @@ test("contract exposes no client operation for setting asset or job status", () 
     /setAssetStatus|updateAssetStatus|completeJob|setJobStatus/i.test(operation.operationId ?? "")
   ), false);
 });
+
+test("upload intent contract requires filename extension and declared MIME consistency", () => {
+  const description = spec.components.schemas.CreateUploadIntentRequest.properties.fileName.description;
+  assert.match(description, /extension.*declaredContentType/i);
+});
