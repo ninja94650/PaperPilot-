@@ -422,7 +422,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 255,
-            "description": "Display name only. Reject path separators and control characters; never use it in an object key."
+            "description": "Display name only. Reject path separators and control characters; require the filename extension to match declaredContentType; never use it in an object key."
           },
           "declaredContentType": {
             "type": "string",
