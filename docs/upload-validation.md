@@ -30,6 +30,27 @@ The module imports node:crypto and must remain server-side. Do not import it int
 
 The legacy Office OLE signature is shared by multiple compound document formats. The OOXML ZIP signature only establishes that the prefix resembles a ZIP local-file header; it does not prove that the package is a DOCX or PPTX.
 
+
+## OOXML archive-manifest policy
+
+lib/server/ooxml-archive-policy.ts adds a dependency-free policy check for a manifest emitted by a sandboxed, streaming ZIP/XML parser. The expected DOCX/PPTX kind must come from the server-validated upload intent, never from a second client-controlled field.
+
+| Control | Limit |
+|---|---:|
+| Compressed package bytes | 20 MiB |
+| Entry count (including directories) | 2,000 |
+| Expanded bytes per entry | 32 MiB |
+| Total expanded bytes | 100 MiB |
+| Compression ratio, per entry and aggregate | 100:1 |
+| Path length | 512 characters |
+| Path depth | 12 segments |
+
+The policy rejects absolute paths, drive paths, backslashes, empty/dot/dot-dot path segments, duplicate/case-colliding names, encrypted entries, symlinks, unsupported compression methods, inconsistent stored-entry sizes, nested archives, macro-enabled content types, VBA project parts and missing required DOCX/PPTX package parts. The parser's XML-safety report must show zero DOCTYPE declarations, external entity declarations/resolutions and network fetches.
+
+**Critical limitation:** this module does not read ZIP bytes, decompress entries or parse XML. It cannot stop a ZIP bomb by itself. The worker parser must enforce compressed/expanded-byte, entry-count and ratio limits while streaming, before materializing entries; it must run non-root with network denied and CPU/RAM/disk/time limits. The manifest and parser identity must be bound to the exact quarantined object version and SHA-256. Treat parser output as untrusted until the scanner/orchestrator authenticates its job and validates the report.
+
+A successful policy result reports archiveValidation=passed but still sets requiresMalwareScan=true and canPromoteToClean=false. It is not a ClamAV result, CDR result, clean-object promotion or ready-state authorization.
+
 ## Required server-side sequence
 
 1. Validate the authenticated session and resolve tenant membership on the server. This module does not authenticate users or derive ownership.
