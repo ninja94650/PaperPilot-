@@ -1,6 +1,20 @@
 # PaperPilot 0.2 — Advanced Document Workspace
 
-Status: Month 1 — Foundation in progress. Project start: 24 November 2026. Last reviewed: 1 December 2026.
+Status: Month 1 — Foundation in progress. Project start: 24 November 2026. Last reviewed: 2 December 2026.
+
+## Current engineering checkpoint — 2 December 2026
+
+- **Schedule of record:** Month 1 — Foundation. Project start remains 24 November 2026; do not advance to Month 2 while tenant isolation, authenticated quarantine uploads, server-authoritative scan promotion, authentication verification and zero-spend production hosting remain unresolved.
+- **Main branch:** unchanged at \`12872cb7fca9c93d878dba0ab13eb3426f8e291d\`. The secure upload work remains isolated in draft PR #9.
+- **PR #9:** branch \`chore/month1-ci-pdf-tests-20261127\`, base \`main\`; previous head \`1c14e7ff806c880048d12ceda7ae767ba0d753f0\`. The PR remains draft and unmerged.
+- **Asset lifecycle policy:** added \`lib/server/asset-state-machine.ts\`. It defines the upload/quarantine/scan/ready/rejected/failed/expired states, actor-specific transitions, versioned quarantine and outbox requirements, scanner leases, strict ready evidence, allowlisted reason codes, bounded retries (maximum five attempts), stale-lease recovery and retention deadlines. \`checkAssetReadyForUse\` rejects every state other than server-confirmed \`ready\`.
+- **Ready invariant:** the policy requires the scan result to match the exact quarantined object version and source SHA-256; the clean copy must have a distinct object version and unchanged digest. Signature validation, parser validation, OOXML archive validation where applicable, clean malware result, tool/definition provenance and completed clean promotion are all required.
+- **Regression tests:** added \`tests/asset-state-machine.test.mjs\` with 19 focused tests. Local CI verification for the new branch head is pending; do not treat the new policy module as production enforcement until the exact-head GitHub Actions run passes.
+- **Boundary and limitations:** this is a pure policy guard, not authentication, a transactional database state machine, RLS, durable outbox, scanner, parser, storage promotion or runtime upload route. Actor identity must be derived by trusted server code; the database/service layer must enforce the same rules atomically. The current client upload path is unchanged and cloud uploads remain untrusted.
+- **Dependencies/licensing:** no dependency, binary, fixture or asset was added. The direct-dependency licence register and existing CycloneDX dependency graph are unchanged.
+- **Supabase:** the installed skill catalogue remains empty. No Supabase connector action, schema migration, storage policy, bucket or Auth setting was changed.
+- **Hosting/deployment:** Vercel returned zero deployment records for the previous PR head SHA. The project remains subject to the existing Hobby/commercial-use and worker-compute blockers in Issue #11; no deployment or paid resource was initiated.
+- **Next:** review the Supabase migration/permissions only when the required skill is available, and verify a commercially eligible zero-cost isolated scanner/worker path. Until then, do not wire the policy helper to a live upload endpoint or promote any object to ready.
 
 ## Current engineering checkpoint — 1 December 2026
 

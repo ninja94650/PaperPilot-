@@ -46,3 +46,19 @@ On any validation, scanner, queue, storage or promotion failure, keep the asset 
 tests/upload-validation.test.mjs uses synthetic byte prefixes and Node's built-in test runner. It covers request shape, forbidden ownership/storage fields, filename safety, extension/MIME consistency, size and checksum constraints, PDF/image/Office signatures, archive-inspection requirements, measured size and digest mismatches, and the explicit no-promotion invariant.
 
 These tests do not replace EICAR integration, real parser fuzzing, ZIP-bomb/XXE fixtures, RLS/IDOR tests, worker sandbox tests or end-to-end quarantine promotion tests.
+
+
+## Asset lifecycle transition policy
+
+\`lib/server/asset-state-machine.ts\` is a dependency-free, server-only policy guard for the lifecycle described in \`docs/openapi/upload-api.json\` and \`docs/threat-model.md\`.
+
+- Only the upload service may move \`upload_pending\` to \`quarantined\`, and it must supply a quarantine object version.
+- The orchestrator must persist an outbox event before moving \`quarantined\` to \`scan_pending\`.
+- A scanner must hold a lease before moving \`scan_pending\` to \`scanning\`.
+- Only the scanner may move \`scanning\` to \`ready\` or \`rejected\`. A \`ready\` transition requires matching source SHA-256 and source object version, a distinct clean-object version with the same digest, successful signature/parser checks, successful archive inspection for OOXML, a clean malware result, versioned scanner/parser/definitions provenance and completed clean-object promotion.
+- Failure and rejection reasons use stable allowlisted codes. Retry is bounded to at most five attempts; stale scan recovery requires an expired lease. Retention expiry requires the server time to reach the stored retention deadline.
+- \`checkAssetReadyForUse\` is a status gate for preview/process/download paths. Perform user and tenant authorization separately before calling it.
+
+**Important boundary:** this module does not authenticate the actor, persist state, implement compare-and-swap, create an outbox, enforce RLS, scan bytes or promote storage objects. The actor must be derived from trusted server credentials, never from request JSON. The database/service layer must enforce the same transition and evidence rules transactionally. It is not wired to the existing client upload flow and does not make current cloud uploads safe.
+
+\`tests/asset-state-machine.test.mjs\` covers actor restrictions, versioned quarantine, outbox and scanner leases, ready-evidence integrity, OOXML archive gating, stable failure/rejection codes, bounded retries, retention deadlines and ready-only access.
