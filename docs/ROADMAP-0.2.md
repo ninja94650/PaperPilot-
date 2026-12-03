@@ -2,6 +2,18 @@
 
 Status: Month 1 — Foundation in progress. Project start: 24 November 2026. Last reviewed: 2 December 2026.
 
+## Current engineering checkpoint — 3 December 2026
+
+- **Schedule of record:** Month 1 — Foundation. Project start remains 24 November 2026; tenant isolation, authenticated quarantine uploads, server-authoritative scan promotion, authentication verification and zero-spend commercial hosting remain unresolved.
+- **PR #9:** continued on `chore/month1-ci-pdf-tests-20261127`; main remains unchanged. New increment adds `lib/server/ooxml-parser-attestation.ts`, which binds an untrusted OOXML parser report to the trusted expected quarantine bucket/key, immutable object version, SHA-256, document kind and immutable parser image digest before applying archive policy.
+- **Tests:** added `tests/ooxml-parser-attestation.test.mjs` with eight synthetic-report cases covering source substitution, stale versions, digest mismatch, parser/image drift, malformed reports and archive rejection. CI for the new head is required before treating these tests as passing.
+- **Trust boundary:** the helper is consistency validation only, not cryptographic worker authentication. The caller must authenticate the worker channel or verify a signed attestation and independently verify the exact downloaded object bytes/version. It is not wired to an upload route, queue, scanner or promotion path; success still cannot promote an object.
+- **Dependencies/licensing:** no dependency or asset added; existing licence register and SBOM inputs unchanged.
+- **Architecture reference:** `document-processing-saas-architecture.md` is not present at the repository root or discoverable in the current conversation Library. Existing threat model and upload-validation docs remain the available repository guidance; reconcile against the named architecture file when it is supplied or committed.
+- **Supabase:** plugin skill catalogue returned no installed skills; no Supabase connector action or live schema/storage mutation was attempted.
+- **Hosting:** no deployment initiated. Existing Vercel Hobby/commercial-use and quota visibility blockers remain documented in issue #11.
+- **Next:** authenticate parser attestations at the worker/orchestrator boundary and add a streaming parser implementation only after an isolated, no-cost runtime and licence are verified. Do not enable clean promotion until the complete quarantine/scan/authorization flow exists.
+
 ## Current engineering checkpoint — 2 December 2026
 
 - **Schedule of record:** Month 1 — Foundation. Project start remains 24 November 2026; do not advance to Month 2 while tenant isolation, authenticated quarantine uploads, server-authoritative scan promotion, authentication verification and zero-spend production hosting remain unresolved.
