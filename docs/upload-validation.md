@@ -83,3 +83,12 @@ These tests do not replace EICAR integration, real parser fuzzing, ZIP-bomb/XXE 
 **Important boundary:** this module does not authenticate the actor, persist state, implement compare-and-swap, create an outbox, enforce RLS, scan bytes or promote storage objects. The actor must be derived from trusted server credentials, never from request JSON. The database/service layer must enforce the same transition and evidence rules transactionally. It is not wired to the existing client upload flow and does not make current cloud uploads safe.
 
 \`tests/asset-state-machine.test.mjs\` covers actor restrictions, versioned quarantine, outbox and scanner leases, ready-evidence integrity, OOXML archive gating, stable failure/rejection codes, bounded retries, retention deadlines and ready-only access.
+
+
+## Parser report source/provenance binding
+
+`lib/server/ooxml-parser-attestation.ts` compares an untrusted parser report with expectations supplied by trusted orchestration code: quarantine bucket, opaque object key, immutable object version, SHA-256, expected DOCX/PPTX kind, parser name/version and immutable parser image digest. It then runs the existing archive-manifest policy. The helper rejects stale object versions, digest substitution, parser-image drift and archive-policy failures. A successful result still sets `canPromoteToClean: false`.
+
+This is a consistency/binding check, **not cryptographic worker authentication**. A caller must authenticate the worker channel or verify a signed attestation before trusting the report; it must also independently verify the downloaded object's version and digest. Do not accept expected values from the browser. The helper is not connected to a live upload route, queue, scanner or storage promotion flow.
+
+`tests/ooxml-parser-attestation.test.mjs` uses synthetic reports to cover exact source binding, stale versions, digest substitution, parser identity/image drift, malformed reports and archive-policy rejection.
