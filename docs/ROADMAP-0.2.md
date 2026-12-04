@@ -1,6 +1,19 @@
 # PaperPilot 0.2 — Advanced Document Workspace
 
-Status: Month 1 — Foundation in progress. Project start: 24 November 2026. Last reviewed: 2 December 2026.
+Status: Month 1 — Foundation in progress. Project start: 24 November 2026. Last reviewed: 4 December 2026.
+
+## Current engineering checkpoint — 4 December 2026
+
+- **Schedule of record:** Month 1 — Foundation. Month 1 exit gates remain incomplete; do not advance to processing-engine work.
+- **Repository state:** default branch is `main`; current main checkpoint remains `12872cb7fca9c93d878dba0ab13eb3426f8e291d`. Work remains isolated in draft PR #9, branch `chore/month1-ci-pdf-tests-20261127`.
+- **PR head before today's repair:** `f6ad1199b9d3d4d682f1c478630250b3bb227411`. The exact-head workflow run #375 failed at the TypeScript typecheck step; dependency installation, audit gate, 77 regression tests, licence-register drift check, CycloneDX SBOM validation and artifact upload all completed successfully. Production build was skipped because typecheck failed.
+- **Failure repair:** the new `lib/server/ooxml-parser-attestation.ts` used an explicit `.ts` extension for its internal TypeScript import. The repository's `tsconfig.json` does not enable `allowImportingTsExtensions`; changed the internal import to extensionless module resolution in commit `dd54fa020490029fc01de5b2a7458abae9f491b7`. This is a targeted typecheck repair; exact-head CI must run before claiming it fixed the failure.
+- **Attestation boundary:** the helper binds parser report fields to trusted expected quarantine bucket/key, immutable object version, SHA-256, DOCX/PPTX kind, parser name/version and immutable image digest, then invokes the existing OOXML manifest policy. It explicitly does not authenticate the worker cryptographically, verify downloaded bytes, scan malware or authorize clean promotion.
+- **New regression coverage:** eight synthetic parser-attestation cases are present in `tests/ooxml-parser-attestation.test.mjs`. They were included in the failed exact-head run's regression step, which passed (77/77 total).
+- **Architecture reference:** `document-processing-saas-architecture.md` is not present at the repository root or discoverable in the current conversation Library. Continue using the repository threat model, upload contract and upload-validation documentation until the primary reference is supplied or committed.
+- **Plugins/connectors:** GitHub was used for repository/PR/CI inspection and the targeted repair. Supabase skill catalogue returned no installed skills; no Supabase changes were attempted. No design/document plugins were needed for this backend security task.
+- **Cost/deployment:** no dependency, asset, cloud resource or deployment was added or initiated. Vercel Hobby/commercial-use and quota visibility blockers remain documented; account-wide charges and remaining quotas cannot be independently certified.
+- **Next:** verify CI on the repaired exact head. If typecheck and build pass, review any further findings before adding a cryptographically authenticated worker report contract and a real bounded streaming ZIP/XML parser in an isolated, verified zero-cost environment. Keep clean promotion disabled.
 
 ## Current engineering checkpoint — 3 December 2026
 
@@ -14,166 +27,3 @@ Status: Month 1 — Foundation in progress. Project start: 24 November 2026. Las
 - **Hosting:** no deployment initiated. Existing Vercel Hobby/commercial-use and quota visibility blockers remain documented in issue #11.
 - **Next:** authenticate parser attestations at the worker/orchestrator boundary and add a streaming parser implementation only after an isolated, no-cost runtime and licence are verified. Do not enable clean promotion until the complete quarantine/scan/authorization flow exists.
 
-## Current engineering checkpoint — 2 December 2026
-
-- **Schedule of record:** Month 1 — Foundation. Project start remains 24 November 2026; do not advance to Month 2 while tenant isolation, authenticated quarantine uploads, server-authoritative scan promotion, authentication verification and zero-spend production hosting remain unresolved.
-- **Main branch:** unchanged at `12872cb7fca9c93d878dba0ab13eb3426f8e291d`. The secure upload work remains isolated in draft PR #9.
-- **PR #9:** branch `chore/month1-ci-pdf-tests-20261127`, base `main`; asset lifecycle commit `ce875b0e23e691820e3cbcff42cf204483fd31eb` and OOXML archive-policy implementation commit `4ffa6649d2137dc9e27cfa2825b433ba313af495` are isolated in this draft PR. Roadmap verification commits `bf0bf1669fda5f1109be2e1df897bf68841554c8` and `20b7c5fe099f8a1c8f9efb6cafafab094a81f745` also passed CI. The PR remains open, draft and mergeable; it is not merged.
-- **Asset lifecycle policy:** added `lib/server/asset-state-machine.ts`. It defines the upload/quarantine/scan/ready/rejected/failed/expired states, actor-specific transitions, versioned quarantine and outbox requirements, scanner leases, strict ready evidence, allowlisted reason codes, bounded retries (maximum five attempts), stale-lease recovery and retention deadlines. `checkAssetReadyForUse` rejects every state other than server-confirmed `ready`.
-- **Ready invariant:** the policy requires the scan result to match the exact quarantined object version and source SHA-256; the clean copy must have a distinct object version and unchanged digest. Signature validation, parser validation, OOXML archive validation where applicable, clean malware result, tool/definition provenance and completed clean promotion are all required.
-- **Regression tests and exact-head CI:** added `tests/asset-state-machine.test.mjs` with 19 focused tests. [Run #46858799653](https://github.com/ninja94650/PaperPilot-/actions/runs/46858799653) passed on exact commit `ce875b0e23e691820e3cbcff42cf204483fd31eb`: `npm ci` installed 50 packages and audited 51; `npm audit --audit-level=high` found 0 vulnerabilities; 58/58 regression tests passed; licence-register drift check passed; CycloneDX SBOM validated and uploaded as artifact `15593121707` (10,534 bytes); TypeScript typecheck and Next.js production build passed. The roadmap-only follow-up commit `040b6b88b06d6f3bc812f73804eb85881f2f88ef` also passed the same workflow in [run #46859162112](https://github.com/ninja94650/PaperPilot-/actions/runs/46859162112).
-- **Boundary and limitations:** this is a pure policy guard, not authentication, a transactional database state machine, RLS, durable outbox, scanner, parser, storage promotion or runtime upload route. Actor identity must be derived by trusted server code; the database/service layer must enforce the same rules atomically. The current client upload path is unchanged and cloud uploads remain untrusted.
-- **OOXML archive policy guard:** added lib/server/ooxml-archive-policy.ts. It checks a parser-produced manifest for entry count, compressed/expanded sizes, per-entry and aggregate compression ratios, path depth/traversal, duplicate names, encryption, symlinks, supported compression methods, nested archives, macro indicators, required package parts and XML DTD/XXE/network-access findings. It always requires malware scanning and sets canPromoteToClean=false.
-- **Parser boundary:** this helper does not parse ZIP bytes, decompress entries or parse XML. The isolated streaming parser must enforce expansion limits before allocating data; this policy is defense-in-depth, not a ZIP-bomb or XXE parser sandbox. No scanner, CDR, quarantine bucket, queue, worker, runtime route, RLS or clean-object promotion is implemented by this increment.
-- **OOXML tests and CI:** added tests/ooxml-archive-policy.test.mjs with 19 synthetic-manifest regression cases. [Run #46868937832](https://github.com/ninja94650/PaperPilot-/actions/runs/46868937832) passed on implementation commit 4ffa6649d2137dc9e27cfa2825b433ba313af495: 77/77 regression tests passed; npm audit --audit-level=high found 0 vulnerabilities; licence-register drift check, CycloneDX SBOM validation/upload (artifact 15596257701), TypeScript typecheck and Next.js production build passed. Roadmap verification commit `bf0bf1669fda5f1109be2e1df897bf68841554c8` passed [run #46869310091](https://github.com/ninja94650/PaperPilot-/actions/runs/46869310091), and checkpoint commit `20b7c5fe099f8a1c8f9efb6cafafab094a81f745` passed [run #46869786861](https://github.com/ninja94650/PaperPilot-/actions/runs/46869786861); both also passed the 77/77 suite and refreshed the CycloneDX SBOM (artifacts 15597662730 and 15596883671 respectively).
-- **Dependencies/licensing:** no dependency, binary, fixture or asset was added. The direct-dependency licence register and existing CycloneDX dependency graph are unchanged.
-- **Non-blocking build warnings:** Supabase realtime-js/supabase-js Node APIs (`process.versions`/`process.version`) remain in the Edge middleware bundle; `punycode` and `url.parse()` deprecation notices remain; `actions/upload-artifact@v4` reports its Node 20 deprecation (the runner forced Node 24). The Next.js build itself succeeded.
-- **Supabase:** the installed skill catalogue remains empty. No Supabase connector action, schema migration, storage policy, bucket or Auth setting was changed.
-- **Hosting/deployment:** the linked Vercel team is Hobby. The existing production-target deployment remains on main SHA `12872cb7fca9c93d878dba0ab13eb3426f8e291d`; no deployment records exist for the OOXML implementation commit `4ffa6649d2137dc9e27cfa2825b433ba313af495` or the checked PR branch commits `bf0bf1669fda5f1109be2e1df897bf68841554c8` and `20b7c5fe099f8a1c8f9efb6cafafab094a81f745`. No new preview or production deployment was initiated. Vercel's 19 October 2026 Terms restrict Hobby to personal/non-commercial use; commercial SaaS production remains blocked. Remaining quotas and account-wide charges are not exposed, so account-wide ₹0 cannot be independently certified. Issue #11 was updated with the current check.
-- **Next:** review the Supabase migration/permissions only when the required skill is available, and verify a commercially eligible zero-cost isolated scanner/worker path. Until then, do not wire the policy helper to a live upload endpoint or promote any object to ready.
-
-## Current engineering checkpoint — 1 December 2026
-
-- **Schedule of record:** Month 1 — Foundation. Project start remains 24 November 2026. Do not advance to Month 2 while tenant isolation, authenticated quarantine uploads, server-authoritative scan promotion, auth verification and zero-spend production hosting remain unresolved.
-- **Main branch:** unchanged at `12872cb7fca9c93d878dba0ab13eb3426f8e291d`. The main dashboard still uploads directly to the existing private documents bucket and writes a client-controlled ready status. No production code path was switched to the design-time upload contract.
-- **PR #9:** remains open, draft and mergeable on `chore/month1-ci-pdf-tests-20261127`. The existing exact-head CI run #359 passed before this increment; the new head's CI is pending.
-- **Upload preflight utility:** added `lib/server/upload-validation.ts`. It validates strict upload-intent metadata, idempotency key, filename safety and extension/MIME consistency, the 20 MiB cap, SHA-256 syntax, measured byte count, recomputed digest and PDF/image/Office signature prefixes.
-- **Fail-closed invariant:** the inspection result always reports `canPromoteToClean: false` and `requiresSandboxedParser: true`. OOXML signatures require separate archive inspection. This helper is not an AV scanner, parser, CDR, authorization check, storage route or clean-promotion service; it is not wired to a live upload endpoint.
-- **Documentation and contract:** added `docs/upload-validation.md`; aligned the OpenAPI filename description and contract regression test with the extension/MIME rule. No new package, dependency, binary or fixture licence was added.
-- **Exact-head CI:** [run #364](https://github.com/ninja94650/PaperPilot-/actions/runs/46619215667) passed on `2e21c6a354a03599c4ac6c46818559e313a92d81`: 39/39 regression tests, `npm audit` 0 vulnerabilities, licence-register drift check, CycloneDX SBOM validation/upload (artifact ID `15471912946`, 10,534 bytes), TypeScript typecheck and Next.js production build. The build still reports the pre-existing Supabase SSR Node APIs in the Edge Runtime bundle, punycode/url.parse deprecations, Node type-stripping/module-type warnings and upload-artifact Node 20 deprecation.
-- **Supabase guardrail:** the installed skill catalogue is still empty. No Supabase connector action, schema migration, storage policy, bucket or Auth setting was changed.
-- **Hosting/deployment:** the Vercel branch query still shows only the earlier READY previews for commits `43f61b2...` and `af4f242...`; no deployment for this increment was observed. Vercel project metadata reports Node 26.x while CI pins Node 22.16.0; reconcile this runtime difference before relying on deployment parity. Remaining free-tier headroom and account-wide charges are not exposed, so ₹0 cannot be independently certified.
-- **Next:** wire the preflight utility only after the Supabase skill/schema review and a verified commercially eligible zero-cost isolated scanner path. Implement server-only upload intent, tenant membership authorization, private quarantine storage, durable scan handoff and immutable clean promotion as one fail-closed pipeline.
-
-## Current engineering checkpoint — 30 November 2026
-
-- **Schedule of record:** Month 1 — Foundation. Project start remains 24 November 2026; do not advance to Month 2 while secure upload, tenant isolation, auth verification and release gates remain incomplete.
-- **Main branch:** unchanged at `12872cb7fca9c93d878dba0ab13eb3426f8e291d`. The current main dashboard still uploads directly to the private `documents` bucket and inserts a client-written `ready` row; the vault still requests signed URLs without checking scan state.
-- **PR #9:** remains open, draft and mergeable, based directly on current main. Head before this increment: `4ad2d122d9cea5fda0449be7b6ce065334dfaf1c`.
-- **OpenAPI upload contract:** added `docs/openapi/upload-api.json` with authenticated upload-intent, completion, asset-status and ready-only download URL operations. It requires idempotency, derives owner/tenant from validated auth, caps the initial object at 20 MiB, verifies SHA-256 and keeps storage paths private.
-- **Contract boundary:** the OpenAPI file is design-time only. No runtime route, database migration, bucket, scanner, queue, signed URL service or live Supabase setting was implemented by this increment. The contract's 202 completion response can only be `scan_pending`; a client cannot set asset or job state.
-- **Regression tests and exact-head CI:** added `tests/upload-api-contract.test.mjs` using Node's built-in test/assert modules; [run #46399526319](https://github.com/ninja94650/PaperPilot-/actions/runs/46399526319) passed on contract commit `4c28ae6ba3d0dc1a0c282db84b42378723548ee2`: 20/20 tests, `npm audit` 0 vulnerabilities, licence-register drift check, CycloneDX SBOM validation/upload, TypeScript typecheck and production build. No new dependency or fixture licence was added.
-- **Security blocker:** Issue #10 remains open. Current main is not safe for untrusted cloud uploads because it has no quarantine/AV promotion gate or server-authoritative status transitions.
-- **Supabase guardrail:** the installed skill catalogue is empty; no Supabase connector, schema/storage mutation or auth setting change was attempted.
-- **Hosting/cost:** Vercel context still identifies the linked team as Hobby. A read-only deployment query for 29 November 10:16 UTC through 30 November 10:16 UTC returned zero deployments. Remaining build/storage quota and account-wide charges are not exposed; ₹0 cannot be independently certified. No paid resource was provisioned.
-- **Post-commit deployment check:** a Vercel query beginning at the contract commit time (30 November 10:23:19 UTC) returned zero deployments; the branch suppression remained effective in the observed window. No new preview was created.
-- **Next:** implement the route and database transition boundary against this contract only after the Supabase skill/schema review and a compliant no-cost isolated worker path are available. Until then, uploads must not be represented as scanned or ready.
-
-## Previous engineering checkpoint — 29 November 2026
-
-- **Schedule of record:** Month 1 — Foundation. Do not advance to Month 2 while authentication, explicit tenant/account isolation, secure upload/quarantine, private storage, API contracts, threat model and release gates remain incomplete.
-- **Current main:** `12872cb7fca9c93d878dba0ab13eb3426f8e291d`. Main has the existing Next.js workspace and Supabase client integration, but no CI workflow or automated test directory.
-- **CI baseline:** [PR #9](https://github.com/ninja94650/PaperPilot-/pull/9) is still an open draft based directly on current main. Its previously verified head was `af4f242ae7d66006d097fc18f8edb2113bac5adb`; [run #355](https://github.com/ninja94650/PaperPilot-/actions/runs/45982971936) passed 12/12 PDF/workspace tests, `npm ci`, high/critical npm audit (0 advisories), licensing-register drift check, CycloneDX SBOM validation, typecheck and Next.js build. This checkpoint adds documentation/config/test coverage; the new exact head must pass CI before review.
-- **Current upload finding:** `handleSaveToCloud` uploads directly to the private `documents` bucket and inserts `status: "ready"`. The migration's owner-scoped UPDATE policy does not make status/storage metadata server-only; authenticated users also have client write grants on processing-job rows. The status enum has no quarantine/scan-pending state. See [Issue #10](https://github.com/ninja94650/PaperPilot-/issues/10).
-- **Security documentation:** this PR adds a draft [threat model](threat-model.md) and records the observed current-state gaps, trust boundaries, required state machine, worker isolation and acceptance tests. It is not a security sign-off.
-- **Hosting decision:** no zero-cost, commercially eligible, production-usable scanner/worker host has been verified. Vercel Hobby is non-commercial; Cloudflare Workers Free is a lightweight edge runtime, not a ClamAV/native parser worker; Render Free background workers require paid compute. See [ADR-0001](adr/ADR-0001-zero-spend-hosting.md) and [Issue #11](https://github.com/ninja94650/PaperPilot-/issues/11).
-- **Deployment churn:** this PR adds a branch-specific Vercel Git deployment disable entry for `chore/month1-ci-pdf-tests-20261127`; it does not disable `main`. The config is covered by a regression test. Verify the Vercel API after the push; do not assume the setting worked until no new preview deployment is observed.
-- **Vercel usage:** the latest read-only team-scoped query returned zero deployment records in the preceding 24 hours. The billing API still returns `costs_not_found`, and remaining monthly build/storage usage is not exposed. No paid provisioning was performed; account-wide zero spend cannot be certified.
-- **Supabase guardrail:** the installed skill catalogue returned no Supabase skill. No Supabase connector action, live schema/storage mutation or auth setting change was attempted.
-- **Older PRs:** PR #8 is based on older main and overlaps current implementation; do not merge it wholesale. PR #7 is a separate Office workspace branch based on older main; its results do not establish current-main security. Keep Office Studio pilot-only.
-
-## Approved six-month delivery schedule of record
-
-1. **Month 1 — Foundation:** authentication, tenant/account model, database, private storage, upload validation/quarantine/security, cloud infrastructure, API/OpenAPI contracts, CI/CD, threat model and licensing register.
-2. **Month 2 — Processing Engine:** merge, split, extract, reorder, rotate, compression tiers, image↔PDF, PDF→image, asynchronous job state machine, queue/retry/DLQ, progress/reconnect and validation.
-3. **Month 3 — Built-in Editor + MVP:** PDF.js preview/thumbnails/search, page controls, annotations/overlays/forms/metadata, immutable revisions, responsive UI, DOCX/PPTX preview and Office-editor evaluation/proof-of-concept only if a genuinely free production-usable licence exists.
-4. **Month 4 — Advanced Processing:** OCRmyPDF/Tesseract workers and language packs, searchable PDFs, batch fan-out/fan-in, billing/usage scaffolding, API keys, JavaScript and Python SDKs.
-5. **Month 5 — Enterprise:** RBAC, SSO evaluation, audit logs, retention controls, security hardening, malware/CDR tuning, autoscaling design, load/resilience tests and advanced editing evaluation.
-6. **Month 6 — Production Launch:** penetration/security testing, remediation, load testing, monitoring/SLIs/SLOs, backups/disaster recovery drills, data export/deletion, runbooks and staged public-launch readiness.
-
-## Next Month 1 priorities
-
-1. Finish review of PR #9 and verify its latest exact-head CI run after this documentation update.
-2. Implement quarantine upload intents and fail-closed scan state transitions; prevent preview/processing until clean-object promotion.
-3. Add authoritative magic-byte/type validation, archive/XML expansion limits, malware scanning and safe output promotion.
-4. Verify tenant-scoped private object access, signed URL expiry, retention and deletion end-to-end.
-5. Implement the upload-intent and scan-state routes against [the upload OpenAPI contract](openapi/upload-api.json); verify Supabase Auth redirects and actual confirmation-email delivery.
-6. Review transitive licences and the SBOM before any public release.
-
-
-## Release goals
-
-Evolve the current browser-based PDF foundation into a reliable document workspace while preserving the existing production experience. Every capability must have acceptance tests, explicit limits, and safe failure behavior.
-
-## Delivery sequence
-
-### 0.2.0 — Foundation and dependency hygiene
-- Add and commit the package manager lockfile; standardize the Node.js version used locally and in CI/Vercel.
-- Run a full dependency audit, update vulnerable direct/transitive packages, and document any accepted residual advisories.
-- Add CI checks for install from lockfile, typecheck, production build, and unit tests.
-- Add regression coverage for existing PDF merge, extraction, rotation, signature, and multi-file import flows.
-- Keep the production deployment stable; use preview deployments for feature work.
-
-**Exit criteria:** clean reproducible install; no unreviewed high/critical dependency advisories; existing PDF workflows pass automated tests.
-
-### 0.2.1 — PDF workspace
-- Introduce PDF.js for rendering and text/viewport access, with a pinned compatible version and worker configuration.
-- Add page thumbnails, page selection, drag-to-reorder, and delete/undo.
-- Keep editing operations non-destructive until the user confirms export; preserve page order and document integrity.
-- Add large-file handling, loading/error states, and accessibility for keyboard users.
-
-**Exit criteria:** viewer renders multi-page PDFs; reorder/delete/undo/export preserve expected page content and order.
-
-### 0.2.2 — Real PDF compression
-- Implement a measurable compression pipeline with presets (light, balanced, strong) and a custom quality option where supported.
-- Explain that image downsampling/re-encoding can reduce visual quality; preserve vector/text content where possible.
-- Report input/output size and percentage saved; never claim savings when output is larger.
-- Test text-heavy, image-heavy, scanned, mixed, encrypted, and malformed PDFs.
-
-**Exit criteria:** deterministic tests validate output readability, page count, size reporting, and graceful unsupported-file handling.
-
-### 0.2.3 — Office conversion workers
-- Add isolated LibreOffice workers for DOCX/PPTX to PDF and supported reverse conversions.
-- Run workers in non-root containers with CPU, memory, time, disk, and network limits.
-- Validate MIME type and file signatures; randomize temporary paths; enforce upload and output limits.
-- Clean temporary files on success, failure, timeout, and cancellation.
-- Queue jobs and expose truthful progress states (queued, processing, completed, failed).
-
-**Exit criteria:** representative DOCX/PPTX fixtures convert correctly; worker isolation and cleanup tests pass.
-
-### 0.2.4 — ONLYOFFICE editing
-- Integrate ONLYOFFICE Docs through its documented editor configuration and callback flow.
-- Keep document storage and editor callbacks behind authenticated server endpoints.
-- Use short-lived, document-scoped access tokens; validate callback signatures/tokens and permissions.
-- Define supported formats, licensing, deployment requirements, and operational costs before enabling production.
-
-**Exit criteria:** authenticated user can open, edit, save, and reopen an authorized test document; cross-user access is denied.
-
-### 0.2.5 — Secure cloud processing
-- Add private object storage with randomized object keys, encryption in transit/at rest, signed short-lived upload/download URLs, and lifecycle cleanup.
-- Add a job queue and worker status API; do not expose internal storage paths.
-- Enforce file size, page count, format, rate, concurrency, and retention limits.
-- Add malware scanning where operationally available and reject malformed or mismatched file types.
-- Ensure logs contain job identifiers and safe metadata, not document contents or secrets.
-
-**Exit criteria:** upload/process/download flow works end-to-end; authorization, expiry, cleanup, and abuse-limit tests pass.
-
-### 0.2.6 — Accounts and document history
-- Add authentication, verified sessions, account recovery, and optional OAuth only after the security model is reviewed.
-- Enforce ownership checks on every document, job, and download endpoint.
-- Add document history with timestamps, processing status, retention controls, and user-initiated deletion.
-- Provide account data export and deletion workflows; never make documents public by default.
-
-**Exit criteria:** multi-user isolation tests prove one user cannot list, read, edit, or download another user's files.
-
-## Architecture guardrails
-
-- Keep browser-local processing for suitable operations; route CPU/memory-heavy conversion through isolated workers.
-- Treat every uploaded document as untrusted input.
-- Separate web/API, queue, conversion workers, object storage, and relational metadata.
-- Use least-privilege service credentials, secret management, structured audit events, and explicit retention.
-- Never trust a client-supplied filename, MIME type, document ID, callback URL, or processing status.
-- Add observability for job latency, failures, queue depth, worker resource use, and storage lifecycle.
-- Use feature flags and preview deployments for staged rollout.
-
-## Required test matrix
-
-- Unit: page operations, compression settings, validation, authorization policy.
-- Integration: upload -> queue -> worker -> storage -> download.
-- Security: IDOR/cross-user access, expired tokens, path traversal, oversized files, malformed inputs, callback forgery, rate limits.
-- Regression: merge, extraction, rotation, signature, multiple imports during editing.
-- E2E: keyboard navigation, progress states, cancellation, retry, and mobile/responsive workspace.
-
-## Explicitly not assumed complete
-
-PDF.js rendering, real compression, LibreOffice conversion, ONLYOFFICE editing, cloud storage, background processing, accounts, and document history are planned work until implemented and verified.
