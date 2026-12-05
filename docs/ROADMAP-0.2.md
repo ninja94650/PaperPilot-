@@ -1,3 +1,15 @@
+## Current engineering checkpoint — 5 December 2026
+
+- **Phase:** Month 1 — Foundation remains in progress; do not advance while quarantine, tenant authorization, scan promotion and hosting gates remain open.
+- **CI regression diagnosis:** the 4 December exact-head run #378 failed in the Node regression suite (77 passed, 1 failed), not in TypeScript. Node 22.16 native ESM resolution could not resolve the extensionless import `./ooxml-archive-policy` from the parser-attestation TypeScript module.
+- **Repair:** restored the explicit `.ts` import and enabled TypeScript `allowImportingTsExtensions` while retaining `noEmit: true`. This matches Node's native TypeScript test runner and TypeScript's no-emit constraint. Commits: `2dc1514fa6db89e440c66775c63a671c6300f1a4` (tsconfig) and `993c35bac6b832d7cd92f9d4ea5fa9d2e3d7becd` (import).
+- **Verification:** run #378 passed dependency installation and high/critical npm audit, but the regression suite failed because the attestation test module could not resolve the extensionless ESM import; 77/78 tests passed. The failure was isolated from the earlier TS5097 issue. A new exact-head CI run is required after this repair; no passing result is assumed.
+- **Repository:** work remains in draft PR #9 on `chore/month1-ci-pdf-tests-20261127`; main remains unchanged at `12872cb7fca9c93d878dba0ab13eb3426f8e291d`.
+- **Architecture:** `document-processing-saas-architecture.md` remains unavailable in the repository root and accessible Library; use the approved six-month schedule and existing threat model/upload docs until it is supplied.
+- **Security boundary:** parser attestation is still consistency validation, not cryptographic worker authentication. It does not verify downloaded bytes, scan malware, implement a streaming parser or authorize clean promotion.
+- **Cost/deployment:** no dependencies, cloud resources or deployments added. Vercel Hobby commercial-use/quota limitations remain. Account-wide expenditure is not exposed for independent ₹0 certification.
+- **Next:** verify exact-head CI, then address the actual authenticated quarantine and worker pipeline only when the Supabase skill and a compliant zero-cost isolated runtime are available.
+
 # PaperPilot 0.2 — Advanced Document Workspace
 
 ## Current engineering checkpoint — 4 December 2026
