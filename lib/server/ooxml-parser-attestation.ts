@@ -2,7 +2,7 @@ import {
   validateOoxmlArchiveManifest,
   type OoxmlDocumentKind,
   type OoxmlArchivePolicyResult,
-} from "./ooxml-archive-policy";
+} from "./ooxml-archive-policy.ts";
 
 export type ExpectedOoxmlParserSource = {
   bucket: string;
