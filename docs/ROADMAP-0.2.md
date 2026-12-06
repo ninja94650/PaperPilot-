@@ -202,3 +202,36 @@ Evolve the current browser-based PDF foundation into a reliable document workspa
 ## Explicitly not assumed complete
 
 PDF.js rendering, real compression, LibreOffice conversion, ONLYOFFICE editing, cloud storage, background processing, accounts, and document history are planned work until implemented and verified.
+
+## Daily engineering checkpoint — 6 December 2026
+
+**Phase remains Month 1 — Foundation.** Project start is recorded as 24 November 2026; no Month 2 work is authorized while the quarantine, tenant-isolation, authentication and hosting gates remain open.
+
+### Exact-head CI verification
+
+- PR #9 branch head checked: `7497a81aae92f400db0aa42aef29100a9fe8d498`.
+- GitHub Actions [run #380](https://github.com/ninja94650/PaperPilot-/actions/runs/47508873348) completed with conclusion **success** on that exact head.
+- The `verify` job passed checkout, Node setup, locked dependency installation, high/critical npm audit gate, PDF/workspace regression tests, direct dependency licence-register drift check, CycloneDX SBOM generation/validation, TypeScript typecheck, production build, and audit/SBOM artifact upload.
+- The branch's `tsconfig.json` enables `allowImportingTsExtensions` while retaining `noEmit: true`; the attestation module uses the explicit `.ts` import required by the native Node ESM test runner. This resolves the paired TS5097 / ERR_MODULE_NOT_FOUND failures observed during the preceding repairs.
+- PR #9 remains open, draft and unmerged. Main remains `12872cb7fca9c93d878dba0ab13eb3426f8e291d`; the feature branch is 30 commits ahead and zero behind at this checkpoint. No production merge or deployment was performed.
+
+### Scope and security limitations
+
+- The OOXML parser attestation helper checks source object identity/version/digest, parser name/version/image digest and delegates manifest validation to the archive policy. It explicitly returns `canPromoteToClean: false`.
+- This helper is a consistency check, not cryptographic worker authentication. It does not implement the actual bounded streaming ZIP/XML parser, a signed worker attestation protocol, ClamAV execution, a quarantine-to-clean promotion pipeline, or authenticated upload routes.
+- Current main still has the client-writable `ready` status and direct-upload path documented in [Issue #10](https://github.com/ninja94650/PaperPilot-/issues/10). The PR's helper tests do not close that production security gap.
+- The architecture reference `document-processing-saas-architecture.md` was not present at the repository root; the checked-in roadmap and threat-model/upload-validation artefacts remain the available project references.
+
+### Immediate next priorities
+
+1. Obtain a reviewed, authenticated Supabase migration path and verify a genuinely free, commercially eligible isolated scanner/worker runtime before implementing quarantine promotion. No Supabase skill was available in the installed skill catalogue during this run; no live Supabase mutation was attempted.
+2. Implement server-only status transitions and ensure preview/download/processing paths reject every asset not independently marked clean by trusted orchestration.
+3. Implement and test a bounded streaming OOXML parser with archive entry/expanded-byte/ratio/depth limits, traversal and symlink rejection, and XML external-entity/network resolution disabled.
+4. Add cryptographic worker authentication, replay protection and binding to the immutable quarantined object version and parser image.
+5. Keep Vercel Hobby out of commercial production; Issue #11 remains open because no zero-cost, commercially eligible production host and isolated worker have been verified.
+
+### Cost and deployment
+
+- No dependencies, external assets, hosted resources, paid add-ons or trials were added or provisioned in this checkpoint.
+- CI ran on the existing GitHub integration. No account-wide billing data was available, so zero account-wide spend is not independently certified.
+- No Vercel deployment or production promotion was initiated.
