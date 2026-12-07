@@ -235,3 +235,49 @@ PDF.js rendering, real compression, LibreOffice conversion, ONLYOFFICE editing, 
 - No dependencies, external assets, hosted resources, paid add-ons or trials were added or provisioned in this checkpoint.
 - CI ran on the existing GitHub integration. No account-wide billing data was available, so zero account-wide spend is not independently certified.
 - No Vercel deployment or production promotion was initiated.
+
+
+## Daily engineering checkpoint — 7 December 2026
+
+**Phase remains Month 1 — Foundation.** The project start recorded in this roadmap is 24 November 2026. Month 1 exit gates remain incomplete; do not advance to Month 2.
+
+### Exact-head verification
+
+- The 6 December checkpoint commit is `e6d47d95ac11d0609f825b8f782e97db1a6b8796`.
+- GitHub Actions [run #381](https://github.com/ninja94650/PaperPilot-/actions/runs/47635032139) is associated with that exact commit and completed with conclusion **success**.
+- The workflow exposed one `verify` job; the job completed successfully. The workflow definition includes locked install, dependency audit, regression tests, licensing-register drift validation, CycloneDX SBOM generation/validation, TypeScript typecheck and Next.js production build. The job summary confirms success; individual step logs were not independently retrieved in this checkpoint.
+- This verifies the documentation checkpoint commit, not the subsequent commit that this entry will create. A fresh exact-head run is required for this update.
+
+### Main-branch security finding reconfirmed
+
+Read-only inspection of current `main` at `12872cb7fca9c93d878dba0ab13eb3426f8e291d` reconfirmed the Month 1 blocker in `supabase/migrations/20261124000000_paperpilot_workspace_foundation.sql`:
+
+- The documents status constraint permits `uploaded`, `processing`, `ready`, `failed` and `deleted`, but has no quarantine/scanning/rejected states.
+- Authenticated owners have table-level INSERT/UPDATE grants and owner-only RLS policies. The policy checks ownership, but does not make status transitions server-only.
+- The private Storage bucket policy permits an authenticated owner to insert objects under their own user-ID prefix. Private visibility does not itself provide malware quarantine.
+- The current dashboard upload path and vault/download path therefore cannot establish scanner-clean provenance. Do not treat owner-scoped RLS as scan authorization.
+
+No migration was applied and no live database, Auth, Storage or user data was changed.
+
+### PR and reference status
+
+- PR #9 remains open and draft. It is 31 commits ahead and zero behind `main` at the latest compare; it is not approved for merge.
+- The PR's policy helpers and synthetic tests remain non-production enforcement: no authenticated quarantine API, cryptographic worker identity, bounded streaming parser, malware scanner, durable queue/outbox or immutable clean promotion is wired into current `main`.
+- The named `document-processing-saas-architecture.md` was not present at repository root and was not found in the accessible conversation/Library search. The checked-in roadmap, threat model and upload contract remain the available references.
+- The installed skill catalogue returned no skills. In particular, no Supabase skill was available; therefore no Supabase connector operation or migration authoring/application was attempted.
+
+### Cost, checks and deployment
+
+- This checkpoint adds documentation only; no dependency, asset, cloud resource, trial or paid service is introduced.
+- The successful #381 run is on the previous exact commit. This documentation commit still requires its own CI.
+- No Vercel deployment was initiated. Existing issue #11 records the Vercel Hobby commercial-use restriction and the absence of a verified zero-cost commercial production host/isolated worker.
+- Account-wide billing data remains unavailable; no claim of independently verified account-wide ₹0 spend is made.
+
+### Next daily priority
+
+1. Review and implement the quarantine boundary only after the required Supabase skill and a safe, reviewed migration/RLS design are available.
+2. Ensure browser clients cannot set `ready`, change owner/storage identity, or mint processing/download authorization.
+3. Add an authenticated upload-intent/completion API and private quarantine storage, with immutable object-version/digest binding.
+4. Authenticate scanner/parser workers cryptographically with replay protection; validate downloaded bytes independently.
+5. Implement bounded streaming ZIP/XML inspection and ClamAV EICAR integration in a genuinely free, isolated, commercially eligible worker runtime.
+6. Keep every non-clean asset unavailable to preview, processing and download; do not deploy or merge while the release gates remain open.
