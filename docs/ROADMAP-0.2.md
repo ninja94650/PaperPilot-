@@ -318,3 +318,11 @@ These UI controls are a fail-safe mitigation only. They do **not** close the und
 3. Implement authenticated upload-intent/completion routes with opaque quarantine keys and immutable source digest/version binding.
 4. Add cryptographic worker authentication, replay protection, durable outbox/queue, bounded streaming archive/XML parser and fail-closed ClamAV integration.
 5. Restore cloud upload/download only after cross-tenant, EICAR, worker-isolation and immutable-promotion acceptance tests pass.
+
+
+### CI repair — 8 December 2026
+
+- The first UI-mitigation commit `5fd0eb2f7a4e22acfe45c0faba22c34f42607052` triggered workflow run #383. All 88 regression tests, dependency audit, licence-register check and SBOM validation passed; TypeScript typecheck failed because three existing studio callbacks require `Promise<void>`.
+- Corrected the callback to remain async and explicitly return `Promise<void>`; no upload or download behavior was re-enabled.
+- Run #383: [workflow](https://github.com/ninja94650/PaperPilot-/actions/runs/48001873201). The failure was limited to the three TypeScript callback assignability errors; production build was skipped as expected after typecheck failed.
+- The corrected exact head requires a fresh CI run. No local test/build result is claimed because the execution environment could not resolve github.com for a repository clone.

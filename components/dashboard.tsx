@@ -235,7 +235,7 @@ export default function Dashboard() {
 
   // Cloud save stays paused until server-side quarantine, scanning and clean promotion are live.
   // Browser clients must never write directly to the clean bucket or mark an asset ready.
-  function handleSaveToCloud(_targetFile?: File) {
+  async function handleSaveToCloud(_targetFile?: File): Promise<void> {
     alert(CLOUD_DOCUMENTS_DISABLED_MESSAGE);
   }
 
