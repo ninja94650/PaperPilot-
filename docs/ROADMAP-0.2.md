@@ -289,9 +289,9 @@ No migration was applied and no live database, Auth, Storage or user data was ch
 
 ### Exact-head baseline and first-party fail-closed mitigation
 
-- The prior PR head \`b88ef49f903e360e6e21e090f92b86e3ab1849e7\` has GitHub Actions run #382 completed with conclusion **success**.
-- Read-only Supabase project discovery found the existing \`paperpilot\` project \`ueiwxomoirmncomzyudu\` in \`INACTIVE\` state. No database, Auth or Storage mutation was attempted; no restore or billable resource was requested.
-- The dashboard cloud-save handler now refuses direct browser uploads; it no longer uploads to the clean \`documents\` bucket or inserts a document row with \`status: ready\`.
+- The prior PR head `b88ef49f903e360e6e21e090f92b86e3ab1849e7` has GitHub Actions run #382 completed with conclusion **success**.
+- Read-only Supabase project discovery found the existing `paperpilot` project `ueiwxomoirmncomzyudu` in `INACTIVE` state. No database, Auth or Storage mutation was attempted; no restore or billable resource was requested.
+- The dashboard cloud-save handler now refuses direct browser uploads; it no longer uploads to the clean `documents` bucket or inserts a document row with `status: ready`.
 - The cloud-vault UI no longer mints signed download URLs; its download action is disabled until server-side quarantine, scanning and trusted clean promotion are implemented.
 - Added a dependency-free regression test for these first-party UI controls.
 
@@ -301,8 +301,8 @@ These UI controls are a fail-safe mitigation only. They do **not** close the und
 
 ### Architecture and hosting
 
-- \`document-processing-saas-architecture.md\` was not found in the repository or accessible Library; the checked-in roadmap, threat model, upload contract and approved six-month schedule remain the available references.
-- Supabase's current Storage guidance confirms object operations are controlled by RLS on \`storage.objects\`; signed URLs are authorized when created. Storage versioning is in public alpha and is not enabled or relied upon here.
+- `document-processing-saas-architecture.md` was not found in the repository or accessible Library; the checked-in roadmap, threat model, upload contract and approved six-month schedule remain the available references.
+- Supabase's current Storage guidance confirms object operations are controlled by RLS on `storage.objects`; signed URLs are authorized when created. Storage versioning is in public alpha and is not enabled or relied upon here.
 - Supabase project inactivity blocks live database verification. ADR-0001 continues to block Vercel Hobby as commercial SaaS production hosting and no always-on isolated scanner worker is approved.
 
 ### Cost and release status
