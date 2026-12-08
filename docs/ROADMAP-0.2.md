@@ -326,3 +326,25 @@ These UI controls are a fail-safe mitigation only. They do **not** close the und
 - Corrected the callback to remain async and explicitly return `Promise<void>`; no upload or download behavior was re-enabled.
 - Run #383: [workflow](https://github.com/ninja94650/PaperPilot-/actions/runs/48001873201). The failure was limited to the three TypeScript callback assignability errors; production build was skipped as expected after typecheck failed.
 - The corrected exact head requires a fresh CI run. No local test/build result is claimed because the execution environment could not resolve github.com for a repository clone.
+
+
+### Exact-head verification — 8 December 2026
+
+- Corrected code/documentation head: d8396ab714a6afc807e861cd84416450dc3279a0.
+- GitHub Actions [run #385](https://github.com/ninja94650/PaperPilot-/actions/runs/48002049294) completed successfully on this exact commit.
+- npm ci: passed.
+- Dependency audit: 0 vulnerabilities (both audit-report capture and high/critical gate completed).
+- Regression tests: 88 passed, 0 failed.
+- Direct dependency licence-register regeneration/drift check: passed; 12 direct dependencies and overrides recorded.
+- CycloneDX SBOM generation/validation and audit/SBOM artifact upload: passed.
+- TypeScript typecheck: passed.
+- Next.js production build: passed.
+- The first attempt (#383) exposed the callback return-type issue; the async Promise<void> repair is included in this exact passing head.
+- This does not verify the Supabase RLS boundary or a live scanner. The UI-only mitigation remains bypassable through direct authenticated API calls.
+
+### Hosting and service availability check — 8 December 2026
+
+- Vercel linked project is on the Hobby plan. The current production deployment remains on main SHA 12872cb7fca9c93d878dba0ab13eb3426f8e291d; the latest preview in the deployment listing is an older PR branch commit. No deployment was initiated for this work. The maintenance branch remains excluded by its branch-specific deployment setting.
+- Vercel billing charges lookup returned costs_not_found; this is not proof of zero account-wide spend. No deployment or paid operation was attempted.
+- Supabase's existing PaperPilot project is INACTIVE. It was not restored, and no schema, Auth, Storage or user data was changed.
+- The latest exact-head workflow result applies to this code head. Any subsequent documentation commit needs its own CI verification.
