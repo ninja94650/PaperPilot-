@@ -281,3 +281,40 @@ No migration was applied and no live database, Auth, Storage or user data was ch
 4. Authenticate scanner/parser workers cryptographically with replay protection; validate downloaded bytes independently.
 5. Implement bounded streaming ZIP/XML inspection and ClamAV EICAR integration in a genuinely free, isolated, commercially eligible worker runtime.
 6. Keep every non-clean asset unavailable to preview, processing and download; do not deploy or merge while the release gates remain open.
+
+
+## Daily engineering checkpoint — 8 December 2026
+
+**Phase remains Month 1 — Foundation.** Project start remains 24 November 2026. Quarantine, tenant authorization, scan promotion and zero-cost production-hosting exit gates remain incomplete.
+
+### Exact-head baseline and first-party fail-closed mitigation
+
+- The prior PR head \`b88ef49f903e360e6e21e090f92b86e3ab1849e7\` has GitHub Actions run #382 completed with conclusion **success**.
+- Read-only Supabase project discovery found the existing \`paperpilot\` project \`ueiwxomoirmncomzyudu\` in \`INACTIVE\` state. No database, Auth or Storage mutation was attempted; no restore or billable resource was requested.
+- The dashboard cloud-save handler now refuses direct browser uploads; it no longer uploads to the clean \`documents\` bucket or inserts a document row with \`status: ready\`.
+- The cloud-vault UI no longer mints signed download URLs; its download action is disabled until server-side quarantine, scanning and trusted clean promotion are implemented.
+- Added a dependency-free regression test for these first-party UI controls.
+
+### Security limitation — not a completed authorization boundary
+
+These UI controls are a fail-safe mitigation only. They do **not** close the underlying Supabase Data API/Storage RLS permissions: an authenticated caller may still attempt direct API operations under the existing policies. Direct API callers can bypass the UI. A reviewed database migration must remove client write authority for trusted status/storage fields and separate quarantine from clean storage, then server routes and workers must restore only intended operations. Do not describe this UI mitigation as a complete security fix or production-safe cloud vault.
+
+### Architecture and hosting
+
+- \`document-processing-saas-architecture.md\` was not found in the repository or accessible Library; the checked-in roadmap, threat model, upload contract and approved six-month schedule remain the available references.
+- Supabase's current Storage guidance confirms object operations are controlled by RLS on \`storage.objects\`; signed URLs are authorized when created. Storage versioning is in public alpha and is not enabled or relied upon here.
+- Supabase project inactivity blocks live database verification. ADR-0001 continues to block Vercel Hobby as commercial SaaS production hosting and no always-on isolated scanner worker is approved.
+
+### Cost and release status
+
+- No dependencies, external assets, database changes, storage changes, project restores, cloud resources, trials or deployments were initiated.
+- Account-wide billing evidence is unavailable; actual account-wide spend cannot be independently certified.
+- PR #9 remains draft and unmerged. Main remains unchanged. A fresh exact-head CI run is required for this commit.
+
+### Next priority
+
+1. Restore/activate only the existing Supabase project after checking free-tier and billing status; do not create a second database.
+2. Author and test a migration that prevents authenticated clients from inserting/updating trusted document/job state or writing to the clean bucket, while retaining tenant-scoped reads and user-requested deletion.
+3. Implement authenticated upload-intent/completion routes with opaque quarantine keys and immutable source digest/version binding.
+4. Add cryptographic worker authentication, replay protection, durable outbox/queue, bounded streaming archive/XML parser and fail-closed ClamAV integration.
+5. Restore cloud upload/download only after cross-tenant, EICAR, worker-isolation and immutable-promotion acceptance tests pass.

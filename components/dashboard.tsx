@@ -24,6 +24,7 @@ import {
 } from "@/lib/autosave";
 import { getPdfInfo } from "@/lib/pdf-tools";
 import { createClient } from "@/lib/supabase/client";
+import { CLOUD_DOCUMENTS_DISABLED_MESSAGE } from "@/lib/cloud-security";
 
 export default function Dashboard() {
   const [documents, setDocuments] = useState<WorkspaceDocument[]>([]);
@@ -232,74 +233,10 @@ export default function Dashboard() {
     }
   }
 
-  // Cloud Save through Supabase
-  async function handleSaveToCloud(targetFile?: File) {
-    const filesToUpload = targetFile
-      ? [targetFile]
-      : documents.map((d) => d.file).filter(Boolean) as File[];
-
-    if (!filesToUpload.length) {
-      alert("No files to upload.");
-      return;
-    }
-
-    setIsSavingCloud(true);
-    try {
-      const supabase = createClient();
-      const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser();
-
-      if (authError || !user) {
-        window.location.href = "/login";
-        return;
-      }
-
-      let count = 0;
-      for (const file of filesToUpload) {
-        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120) || "document";
-        const path = `${user.id}/${crypto.randomUUID()}/${safeName}`;
-
-        const { error: uploadError } = await supabase.storage
-          .from("documents")
-          .upload(path, file, {
-            contentType: file.type || "application/octet-stream",
-            upsert: false,
-          });
-
-        if (uploadError) throw uploadError;
-
-        const { error: rowError } = await supabase.from("documents").insert({
-          owner_id: user.id,
-          name: file.name,
-          mime_type: file.type || "application/octet-stream",
-          size_bytes: file.size,
-          storage_path: path,
-          status: "ready",
-        });
-
-        if (rowError) throw rowError;
-        count++;
-      }
-
-      setNotifications((prev) => [
-        {
-          id: crypto.randomUUID(),
-          title: "Cloud Sync Complete",
-          message: `${count} document(s) uploaded privately to your Supabase vault.`,
-          timestamp: Date.now(),
-          read: false,
-          type: "success",
-        },
-        ...prev,
-      ]);
-      alert(`${count} file(s) saved to your private cloud storage.`);
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "Cloud upload failed. Please sign in.");
-    } finally {
-      setIsSavingCloud(false);
-    }
+  // Cloud save stays paused until server-side quarantine, scanning and clean promotion are live.
+  // Browser clients must never write directly to the clean bucket or mark an asset ready.
+  function handleSaveToCloud(_targetFile?: File) {
+    alert(CLOUD_DOCUMENTS_DISABLED_MESSAGE);
   }
 
   const storageUsedBytes = documents.reduce((sum, d) => sum + d.size, 0);

@@ -142,3 +142,10 @@ Before cloud upload is enabled for processing:
 - This draft is an engineering baseline, not a penetration test, legal opinion, compliance attestation or production security approval.
 
 **Release decision:** Month 1 remains open. Do not enable cloud processing or claim production document security until the upload, tenancy, worker and hosting gates above pass.
+
+
+## First-party cloud UI mitigation — 8 December 2026
+
+The dashboard cloud-save handler now refuses direct browser uploads to the clean \`documents\` bucket, and the cloud-vault UI no longer creates signed download URLs. The UI reports that cloud saving/downloads are paused until server-side quarantine, malware scanning and trusted clean promotion are deployed. Local browser editing and local exports remain available.
+
+This is a **UI-level fail-safe only**, not a security boundary. Existing Supabase RLS and table grants still permit authenticated users to attempt direct storage uploads and document-row writes. Direct API callers can bypass the UI. Do not treat this mitigation as closing Issue #10, enforcing scan provenance, or providing production security. The Supabase project was discovered in \`INACTIVE\` state during this checkpoint; no restore or live schema mutation was attempted.
