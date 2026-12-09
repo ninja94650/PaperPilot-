@@ -1,3 +1,15 @@
+## Current engineering checkpoint — 9 December 2026
+
+- **Schedule of record:** Month 1 — Foundation remains active (project start 24 November; Month 1 ends 23 December). Month 2 remains gated by upload security, tenant isolation, Auth verification and compliant hosting.
+- **Repository state:** current `main` remains `12872cb7fca9c93d878dba0ab13eb3426f8e291d`; work remains isolated in draft PR #9 on `chore/month1-ci-pdf-tests-20261127`. No application or database changes were made in this checkpoint.
+- **Exact-head CI verification:** workflow run [#387](https://github.com/ninja94650/PaperPilot-/actions/runs/48035423486) completed successfully for commit `19494406ccbc8b404761e60b9b5472416f357bff`. The workflow conclusion is success. Earlier exact-head evidence in run #386 also succeeded; no new test result is inferred beyond the workflow's reported conclusion.
+- **Review state:** PR #9 has no submitted review records at this check and remains open/draft. Do not merge or promote it automatically.
+- **Architecture reference:** `document-processing-saas-architecture.md` is still absent from the repository path checked and was not located in the accessible conversation/Library search. The approved six-month schedule and checked-in threat model/upload docs remain the available references; reconcile when the primary file is supplied.
+- **Security boundary unchanged:** policy helpers for upload preflight, OOXML archive reports, parser-report consistency and asset lifecycle do not constitute a live quarantine upload route, authenticated worker channel, scanner, transactional server-only promotion, or cross-tenant/IDOR proof. Main's existing upload workflow remains a known security blocker; no client-controlled ready state is accepted as safe.
+- **Supabase/plugin status:** the installed skill catalogue returned no skills, including no Supabase skill. No Supabase connector call, migration, Auth/Storage mutation or external data transfer was attempted. GitHub was the only materially useful connector for this repository/CI checkpoint; no unrelated plugin was needed.
+- **Licensing/cost/deployment:** no dependencies, assets, hosted resources, trials or deployments were added. The recorded Vercel Hobby commercial-use restriction and unknown remaining quota still block production approval. Account-wide billing is not observable here, so ₹0 total spend cannot be independently certified; no paid usage was intentionally initiated.
+- **Next daily priority:** keep Month 1 active. First resolve the missing Supabase skill/instructions and verify a genuinely free, commercially eligible isolated worker/hosting path; then implement server-authoritative tenant-scoped quarantine and scan-gated promotion with executable authorization/IDOR tests. Do not wire a browser-controlled clean/ready transition or start Month 2 early.
+
 ## Current engineering checkpoint — 8 December 2026
 
 - **Schedule of record:** Month 1 — Foundation. Project start is 24 November 2026; Month 1 remains active through 23 December. Do not begin Month 2 processing-engine scope until the Month 1 security and hosting exit gates are met.
