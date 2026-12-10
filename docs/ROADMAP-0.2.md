@@ -372,3 +372,35 @@ These UI controls are a fail-safe mitigation only. They do **not** close the und
 - Vercel billing charges lookup returned costs_not_found; this is not proof of zero account-wide spend. No deployment or paid operation was attempted.
 - Supabase's existing PaperPilot project is INACTIVE. It was not restored, and no schema, Auth, Storage or user data was changed.
 - The latest exact-head workflow result applies to this code head. Any subsequent documentation commit needs its own CI verification.
+
+
+## Daily engineering checkpoint — 10 December 2026
+
+**Schedule of record: Month 1 — Foundation.** The repository was created on 24 November 2026; Month 1 remains active through 23 December. Do not start Month 2 until the authentication, tenant isolation, quarantine/scan promotion and compliant hosting exit gates are satisfied.
+
+### Repository and review state
+
+- Current `main`: `12872cb7fca9c93d878dba0ab13eb3426f8e291d`; no main-branch write was made in this run.
+- Open draft PR #9 head: `f1b0ab947bcff9d2c089a6c62b410dac3d7adc87`; PR #8 remains open/draft and unmergeable; PR #7 remains open and unmerged with a very large, separately gated feature set. Do not merge stale or broad PRs as a substitute for closing Month 1 gates.
+- Open Month 1 issues include #10 (quarantine and fail-closed scan promotion) and #11 (zero-spend production hosting restriction). Issue #10 remains open.
+- The requested `document-processing-saas-architecture.md` is not in the checked main tree and was not found by the Library search. The approved six-month roadmap, `docs/ROADMAP-0.2.md`, threat model and upload-validation artefacts remain the available references.
+
+### Exact-head CI — PR #9
+
+- GitHub Actions run [#388](https://github.com/ninja94650/PaperPilot-/actions/runs/48275860376) completed with conclusion **success** for exact head `f1b0ab947bcff9d2c089a6c62b410dac3d7adc87`.
+- The `verify` job passed locked dependency installation, audit report capture, high/critical npm audit gate, PDF/workspace regression suite, licensing-register drift check, CycloneDX SBOM generation/validation, TypeScript typecheck, production build and audit/SBOM artifact upload.
+- Individual test counts and audit totals were not extracted from job logs in this checkpoint; no numerical result is inferred.
+- This is PR CI evidence only. PR #9 remains draft and unmerged; main and production deployment were not changed.
+
+### Security and implementation decision
+
+- Issue #10's acceptance criteria remain unmet on current main. PR #9 contains a UI-level fail-closed mitigation for cloud upload/download controls, but direct authenticated Supabase API/Storage calls remain outside that UI guard. It is not a database authorization boundary and does not establish a scanner-clean asset.
+- The existing PR #9 validation/lifecycle helpers are not a live authenticated quarantine route, durable queue/outbox, cryptographically authenticated worker, bounded isolated parser, ClamAV scan, immutable clean promotion or cross-tenant/IDOR proof.
+- Supabase's existing project was last recorded as **INACTIVE**. The installed skill catalogue returned no skills, including no Supabase skill. No Supabase migration, restore, Auth/Storage operation or user-data mutation was attempted. Creating a replacement database would violate the no-duplicate-database constraint.
+- No code change was safe in this run: the highest-priority task requires a reviewed database/RLS/storage boundary and a verified production-usable worker/hosting path. Neither the required Supabase skill nor a zero-cost commercially eligible isolated worker has been verified. Do not add an untested migration or pretend a browser-only check closes this boundary.
+
+### Cost, deployment and next priority
+
+- No dependency, asset, hosted resource, paid add-on, trial, database restore or deployment was initiated. No account-wide billing data is available, so account-wide ₹0 spend cannot be independently certified; no paid usage was intentionally initiated.
+- Vercel Hobby remains unsuitable as the approved commercial production host under the recorded restriction; deployment quota/headroom is not verified. No deployment was attempted.
+- **Next priority:** resolve the Supabase skill/integration guidance and verify the existing project/free-tier status without restoring or provisioning; in parallel, establish a genuinely free commercially eligible isolated worker option. Then design and test the migration that removes client write authority over trusted status/owner/storage fields, separates quarantine from clean storage, and adds tenant-scoped authorization tests before implementing upload-intent and scan promotion.
