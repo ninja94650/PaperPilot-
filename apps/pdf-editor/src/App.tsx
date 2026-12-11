@@ -35,6 +35,6 @@ export default function App() {
       </div>
       <small>Browser-based processing · No upload required · Original file is not overwritten</small>
     </section>
-    <footer className="pdf-footer"><button onClick={()=>window.location.href="https://paperpilot-smoky.vercel.app"}><ArrowLeft size={14}/> Back to PaperPilot</button><span>PaperPilot PDF Studio</span></footer>
+    <footer className="pdf-footer"><button onClick={()=>window.location.href=(import.meta.env.VITE_PAPERPILOT_ORIGIN || "https://paperpilot.vercel.app")}><ArrowLeft size={14}/> Back to PaperPilot</button><span>PaperPilot PDF Studio</span></footer>
   </main>;
 }
