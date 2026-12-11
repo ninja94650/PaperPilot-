@@ -124,7 +124,7 @@ test("optimizePdf produces a readable copy without assuming it must be smaller",
 
   assert.equal(optimized.getPageCount(), 2);
   assert.equal(result.pageCount, 2);
-  assert.equal(result.filename, "source-compressed.pdf");
+  assert.equal(result.filename, "source-optimized.pdf");
 });
 
 test("text annotations, watermarks, and page numbers preserve document structure", async () => {
@@ -143,9 +143,9 @@ test("text annotations, watermarks, and page numbers preserve document structure
 });
 
 test("imageToPdf rejects empty input and unsupported image formats", async () => {
-  await assert.rejects(imageToPdf([]), /Choose at least one JPG or PNG image/);
+  await assert.rejects(imageToPdf([]), /Choose at least one JPG, PNG or WebP image/);
   const gif = new File(["not-an-image"], "sample.gif", { type: "image/gif" });
-  await assert.rejects(imageToPdf([gif]), /not directly supported/);
+  await assert.rejects(imageToPdf([gif]), /not supported/);
 });
 
 test("the current workspace keeps its editor and document studios wired", async () => {
@@ -169,3 +169,81 @@ test("Vercel skips auto-deploys for the maintenance PR branch without disabling 
   assert.equal(config.git?.deploymentEnabled?.main, undefined);
 });
 
+
+test("optimizePdf metadata-light mode clears standard metadata and preserves pages", async () => {
+  const sourceDoc = await PDFDocument.create();
+  sourceDoc.addPage([100, 200]);
+  sourceDoc.setTitle("Private title");
+  sourceDoc.setAuthor("Private author");
+  const source = new File([await sourceDoc.save()], "metadata.pdf", { type: "application/pdf" });
+  const result = await optimizePdf(source, "extreme");
+  const optimized = await loadResult(result.bytes);
+
+  assert.equal(optimized.getPageCount(), 1);
+  assert.equal(optimized.getTitle(), "");
+  assert.equal(optimized.getAuthor(), "");
+});
+
+test("imageToPdf converts browser-decoded WebP data to an embedded PNG page", async () => {
+  const originalDocument = globalThis.document;
+  const originalCreateImageBitmap = globalThis.createImageBitmap;
+  const pngBytes = Uint8Array.from(Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/9V8AAAAASUVORK5CYII=",
+    "base64"
+  ));
+  globalThis.document = {
+    createElement: () => ({
+      width: 0,
+      height: 0,
+      getContext: () => ({ drawImage() {} }),
+      toBlob: (callback) => callback(new Blob([pngBytes], { type: "image/png" })),
+    }),
+  };
+  globalThis.createImageBitmap = async () => ({
+    width: 1,
+    height: 1,
+    close() {},
+  });
+
+  try {
+    const webp = new File(["webp placeholder"], "sample.webp", { type: "image/webp" });
+    const result = await imageToPdf([webp]);
+    const converted = await loadResult(result.bytes);
+    assert.equal(converted.getPageCount(), 1);
+    assert.equal(result.pageCount, 1);
+  } finally {
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+    if (originalCreateImageBitmap === undefined) delete globalThis.createImageBitmap;
+    else globalThis.createImageBitmap = originalCreateImageBitmap;
+  }
+});
+
+test("typed signature styles and explicit PDF coordinates are accepted", async () => {
+  const source = await createPdfFile("signature.pdf", [[612, 792]]);
+  for (const signatureStyle of ["script", "formal", "casual"]) {
+    const result = await addTextToPdf(source, "Test User", true, {
+      pageIndex: 0,
+      signatureStyle,
+      x: 125,
+      y: 240,
+      color: { r: 0.1, g: 0.2, b: 0.7 },
+    });
+    const signed = await loadResult(result.bytes);
+    assert.equal(signed.getPageCount(), 1);
+  }
+});
+
+test("editor exposes split/extract actions and no longer advertises fake AI or share links", async () => {
+  const editor = await readFile(new URL("../components/document-editor.tsx", import.meta.url), "utf8");
+  const dashboardBento = await readFile(new URL("../components/dashboard-bento.tsx", import.meta.url), "utf8");
+  const studios = await readFile(new URL("../components/office-studios.tsx", import.meta.url), "utf8");
+
+  assert.ok(editor.includes("handleSplitDocument"));
+  assert.ok(editor.includes("handleExtractPages"));
+  assert.ok(editor.includes("extractPages(doc.file, pageRange)"));
+  assert.ok(dashboardBento.includes("No document content was analyzed"));
+  assert.ok(!dashboardBento.includes("100% browser-side privacy preserved"));
+  assert.ok(!studios.includes("Math.random"));
+  assert.ok(!studios.includes("paperpilot.app/share/session-"));
+});
