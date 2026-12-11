@@ -12,7 +12,6 @@ import {
   Stamp,
   Binary,
   Download,
-  CloudUpload,
   Plus,
   Trash2,
   Copy,
@@ -28,7 +27,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Layers,
-  Sparkles,
   Eraser
 } from "lucide-react";
 import { WorkspaceDocument, ToolId } from "@/lib/types";
