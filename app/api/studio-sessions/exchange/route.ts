@@ -66,11 +66,24 @@ export async function POST(request: NextRequest) {
 
     const { data: document, error: documentError } = await admin
       .from("documents")
-      .select("id,name")
+      .select("id,name,current_revision_id")
       .eq("id", code.document_id)
       .eq("owner_id", code.owner_id)
       .maybeSingle();
     if (documentError || !document) throw documentError || new Error("Document unavailable.");
+    if (document.current_revision_id !== code.revision_id) {
+      return NextResponse.json({ error: "The document changed after this launch link was issued. Reopen the latest revision.", code: "REVISION_CONFLICT" }, { status: 409, headers });
+    }
+    const { data: revision, error: revisionError } = await admin
+      .from("document_revisions")
+      .select("id,status,storage_bucket,storage_path")
+      .eq("id", code.revision_id)
+      .eq("document_id", code.document_id)
+      .eq("owner_id", code.owner_id)
+      .maybeSingle();
+    if (revisionError || !revision || revision.status !== "clean" || revision.storage_bucket !== "documents") {
+      return NextResponse.json({ error: "Only a scanner-approved current revision can be opened in a studio." }, { status: 409, headers });
+    }
 
     const token = createOpaqueSecret();
     const expiresAt = new Date(Date.now() + STUDIO_SESSION_TTL_SECONDS * 1000).toISOString();
