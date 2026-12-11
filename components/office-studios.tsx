@@ -1,21 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
+import OfficeDocumentStudio from "./office-document-studio";
 import {
   FileText,
   Presentation,
-  Image as ImageIcon,
-  Users,
   Upload,
   Sparkles,
-  Download,
   Check,
-  ArrowRight,
-  ShieldCheck,
   Star,
   Trash2,
   Share2,
-  ExternalLink,
   Copy
 } from "lucide-react";
 import { StudioView, WorkspaceDocument } from "@/lib/types";
@@ -38,85 +33,14 @@ export default function OfficeStudios({
   onDeleteDoc,
   onToggleStar,
 }: StudioProps) {
-  const [imageFiles, setImageFiles] = useState<File[]>([]);
-  const [convertedPdf, setConvertedPdf] = useState<{ name: string; url: string } | null>(null);
-  const [isConverting, setIsConverting] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
 
   if (view === "image-studio") return <PictureEditor />;
 
-  if (view === "word-studio") {
-    return (
-      <div className="studio-container">
-        <div className="studio-header-row">
-          <div>
-            <h2 className="studio-title">Word Studio</h2>
-            <p className="studio-sub">
-              Upload and manage Microsoft Word documents (.docx, .doc) with seamless PDF conversion pipelines.
-            </p>
-          </div>
-          <span className="privacy-pill">
-            <Sparkles size={14} /> Office 365 Compatible
-          </span>
-        </div>
+  if (view === "word-studio") return <OfficeDocumentStudio kind="word" />;
 
-        <div className="office-empty-showcase">
-          <FileText size={48} className="office-icon-primary" />
-          <h3>Word Document Pipeline</h3>
-          <p>
-            Drop DOCX files here to convert them into printable, digitally signable PDF contracts and briefs.
-          </p>
-          <input
-            type="file"
-            id="word-file-picker"
-            className="sr-only"
-            accept=".doc,.docx"
-            onChange={(e) => e.target.files && onImportFiles(e.target.files)}
-          />
-          <label htmlFor="word-file-picker" className="office-cta-btn">
-            <Upload size={14} /> Import Word Document
-          </label>
-        </div>
-      </div>
-    );
-  }
-
-  if (view === "presentation-studio") {
-    return (
-      <div className="studio-container">
-        <div className="studio-header-row">
-          <div>
-            <h2 className="studio-title">Presentation Studio</h2>
-            <p className="studio-sub">
-              Convert pitch decks, slide handouts, and PPTX presentations into crisp PDF slide decks.
-            </p>
-          </div>
-          <span className="privacy-pill">
-            <Sparkles size={14} /> Keynote & PowerPoint
-          </span>
-        </div>
-
-        <div className="office-empty-showcase">
-          <Presentation size={48} className="office-icon-primary" />
-          <h3>Deck Conversion Hub</h3>
-          <p>
-            Prepare presentations for executive distribution and printing with automated vector rendering.
-          </p>
-          <input
-            type="file"
-            id="ppt-file-picker"
-            className="sr-only"
-            accept=".ppt,.pptx"
-            onChange={(e) => e.target.files && onImportFiles(e.target.files)}
-          />
-          <label htmlFor="ppt-file-picker" className="office-cta-btn">
-            <Upload size={14} /> Import Presentation (.pptx)
-          </label>
-        </div>
-      </div>
-    );
-  }
+  if (view === "presentation-studio") return <OfficeDocumentStudio kind="presentation" />;
 
   if (view === "shared") {
     return (
