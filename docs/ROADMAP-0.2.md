@@ -1,3 +1,40 @@
+## Daily engineering checkpoint — 11 December 2026
+
+**Schedule of record: Month 1 — Foundation.** Project start is 24 November 2026; Month 1 remains active through 23 December. Do not begin Month 2 while tenant isolation, authenticated quarantine, scan-gated promotion, authentication verification and compliant zero-cost hosting remain open.
+
+### Repository and CI state
+
+- Default branch: `main`, unchanged at `12872cb7fca9c93d878dba0ab13eb3426f8e291d`.
+- PR #9 remains open, draft and unmerged on `chore/month1-ci-pdf-tests-20261127`; exact head is `63428dad9b03f5087249eb256abedbfdfc727b71`. It is mergeable but not approved. PR #8 remains an older unmergeable draft; PR #7 remains a separate unmerged Office feature branch. Do not merge stale/broad branches.
+- Exact-head GitHub Actions run [#389](https://github.com/ninja94650/PaperPilot-/actions/runs/48521144500) completed with conclusion **success** for PR #9 head `63428dad9b03f5087249eb256abedbfdfc727b71`. The workflow's single verify job succeeded. The workflow includes locked install, high/critical dependency audit, regression suite, licensing-register drift check, CycloneDX SBOM generation/validation, TypeScript typecheck, production build and artifact upload. Detailed step logs/test counts were not independently extracted in this checkpoint; no counts or audit totals are inferred.
+- Current main still has no merged PR #9 CI/test baseline. The successful run is for the draft PR branch only.
+- Vercel read-only deployment listing shows the latest PR #9 preview still on older SHA `af4f242ae7d66006d097fc18f8edb2113bac5adb`, and the production-target deployment on main SHA `12872cb7fca9c93d878dba0ab13eb3426f8e291d`. No deployment for today's PR head was verified or initiated.
+
+### Security and implementation decision
+
+- PR #9 includes the fail-closed browser UI mitigation: the dashboard no longer performs direct browser upload into the clean bucket and the vault no longer mints signed download URLs. This is a UI safeguard only; direct authenticated Supabase Data API/Storage calls may still bypass it under existing policies.
+- Existing upload-preflight, OOXML archive-policy, parser-attestation and asset-state-machine modules are policy/validation helpers. They are not a live upload-intent route, quarantine bucket, cryptographically authenticated worker, bounded streaming ZIP/XML parser, malware scanner, durable queue/outbox, transactional server-only state transition, immutable clean-object promotion or cross-tenant/IDOR proof.
+- Issue #10 remains open for the actual quarantine and fail-closed scan-promotion implementation. Issue #11 remains open for commercial-eligible zero-spend hosting.
+- No application code or database change was safe in this run. The required Supabase skill is absent from the installed skill catalogue; the existing PaperPilot Supabase project was last recorded as INACTIVE. No restore, schema, Auth, Storage or user-data mutation was attempted. An unreviewed migration against an inactive/unverified project would risk breaking the current application without proving the policy boundary.
+- The named `document-processing-saas-architecture.md` was not found at the repository root on main or in the accessible Library context for this run. Continue to treat the user's six-month schedule as authoritative and reconcile with the architecture file when it becomes available.
+
+### Plugins, cost and deployment
+
+- GitHub connector: repository, PR, issue, commit and CI read-only inspection; roadmap update.
+- Vercel connector: existing deployment history only; no deployment action.
+- Supabase, Figma, Adobe and other plugins: none used. No installed skills were returned; no Supabase or Figma work was attempted.
+- No dependency, asset, database restore, cloud resource, trial, paid add-on or deployment was initiated. Account-wide billing is not observable, so total account-wide ₹0 cannot be independently certified; no paid usage was intentionally initiated.
+- Vercel Hobby remains blocked for intended commercial SaaS production under the recorded terms; remaining quota is not verified. No production promotion is approved.
+
+### Next daily priority
+
+1. Obtain the primary architecture document and reconcile acceptance criteria without replacing the approved six-month schedule.
+2. Resolve Supabase integration/skill availability and verify the existing project's no-cost status before considering a restore; do not create a second database.
+3. Verify a genuinely free, commercially eligible isolated worker/hosting option.
+4. Review the existing migration and RLS grants with an executable local/disposable-database test plan before changing them. Remove authenticated client write authority over trusted owner/status/storage fields and prevent clean-bucket writes.
+5. Add tenant-crossing tests for documents, jobs, storage objects and downloads; then implement authenticated upload intent/completion, quarantine, cryptographic worker authentication, bounded parsing, ClamAV EICAR verification and immutable scan-gated promotion.
+6. Keep cloud upload/download disabled and all non-clean assets inaccessible until the complete server-side boundary passes. Keep PR #9 draft pending human review; do not merge/deploy automatically.
+
 ## Current engineering checkpoint — 9 December 2026
 
 - **Schedule of record:** Month 1 — Foundation remains active (project start 24 November; Month 1 ends 23 December). Month 2 remains gated by upload security, tenant isolation, Auth verification and compliant hosting.
