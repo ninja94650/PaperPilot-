@@ -31,7 +31,7 @@ export default function Dashboard() {
   const [currentView, setCurrentView] = useState<StudioView>("dashboard");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [editingDocId, setEditingDocId] = useState<string | null>(null);
-  const [pendingOfficeFile, setPendingOfficeFile] = useState<File | undefined>(undefined);
+  const [pendingStudioFile, setPendingOfficeFile] = useState<File | undefined>(undefined);
   const [editorInitialTool, setEditorInitialTool] = useState<ToolId | undefined>(undefined);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [autosaveTimestamp, setAutosaveTimestamp] = useState<number>(Date.now());
@@ -219,6 +219,26 @@ export default function Dashboard() {
       fileInputRef.current?.click();
       return;
     }
+    const target = documents.find((document) => document.id === targetId);
+    const extension = target?.name.toLowerCase().split(".").pop();
+    if (target?.file && extension === "docx") {
+      setPendingStudioFile(target.file);
+      setEditingDocId(null);
+      setCurrentView("word-studio");
+      return;
+    }
+    if (target?.file && extension === "pptx") {
+      setPendingStudioFile(target.file);
+      setEditingDocId(null);
+      setCurrentView("presentation-studio");
+      return;
+    }
+    if (target?.file && ["png", "jpg", "jpeg", "webp"].includes(extension || "")) {
+      setPendingStudioFile(target.file);
+      setEditingDocId(null);
+      setCurrentView("image-studio");
+      return;
+    }
     setEditingDocId(targetId);
     setEditorInitialTool(initialTool);
   }
@@ -366,7 +386,7 @@ export default function Dashboard() {
               currentView === "shared") && (
               <OfficeStudios
                 view={currentView}
-                initialFile={pendingOfficeFile}
+                initialFile={pendingStudioFile}
                 documents={documents}
                 onOpenEditor={handleOpenEditor}
                 onImportFiles={handleImportFiles}
