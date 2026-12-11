@@ -18,13 +18,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   }
 
-  let body: { studio?: unknown; documentId?: unknown; revisionId?: unknown };
+  let body: { studio?: unknown; documentId?: unknown; revisionId?: unknown; codeChallenge?: unknown };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
-  if (!isStudioName(body.studio) || typeof body.documentId !== "string" ||
+  if (!isStudioName(body.studio) || typeof body.codeChallenge !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(body.codeChallenge) || typeof body.documentId !== "string" ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.documentId)) {
     return NextResponse.json({ error: "A supported studio and document ID are required." }, { status: 400 });
   }
@@ -75,6 +75,7 @@ export async function POST(request: NextRequest) {
       .from("studio_launch_codes")
       .insert({
         code_hash: sha256(launchCode),
+        code_challenge: body.codeChallenge,
         owner_id: user.id,
         document_id: document.id,
         revision_id: revision.id,
