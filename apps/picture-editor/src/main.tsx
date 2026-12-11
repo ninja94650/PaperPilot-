@@ -137,11 +137,11 @@ function App() {
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, format, format === "image/png" ? undefined : quality));
       if (!blob) throw new Error("The browser could not encode this image.");
       const extension = format === "image/jpeg" ? ".jpg" : format === "image/webp" ? ".webp" : ".png";
-      const filename = fileName.replace(/\\.[^.]+$/, "") + "-edited" + extension;
+      const filename = fileName.replace(/\.[^.]+$/, "") + "-edited" + extension;
       const file = new File([blob], filename, { type: format });
       const response = await fetch(new URL("/api/documents/" + encodeURIComponent(session.documentId) + "/revisions", apiOrigin), {
         method: "PUT", credentials: "omit",
-        headers: { Authorization: "Bearer " + session.sessionToken, "Content-Type": format, "X-PaperPilot-Filename": filename.replace(/[^\\x20-\\x7e]/g, "_") },
+        headers: { Authorization: "Bearer " + session.sessionToken, "Content-Type": format, "X-PaperPilot-Filename": filename.replace(/[^\x20-\x7e]/g, "_") },
         body: file,
       });
       const result = await response.json();
