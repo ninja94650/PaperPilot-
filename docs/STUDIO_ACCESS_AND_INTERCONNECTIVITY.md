@@ -16,7 +16,7 @@ PaperPilot is one product with five separately deployed frontends:
 - The shared Next.js studio session and document revision API is implemented on the `feat/shared-studio-session-api-20261212` branch. It issues 60-second, single-use PKCE-bound launch codes and 15-minute studio capability sessions.
 - PDF and Picture now have a popup `postMessage` handshake, exchange their code for an in-memory studio token, fetch the authorized clean revision, and can submit candidate revisions into quarantine.
 - Word and Presentation remain fail-closed: their current WOPI client shell still needs a real WOPI host and Office engine; the generic studio token is not a WOPI access token.
-- The API requires a server-only Supabase secret, configured exact studio origins, and the migration. The Supabase project currently reports INACTIVE, so this branch has not been applied or verified against the live database.
+- The API requires a server-only Supabase secret, configured exact studio origins, and the migration. The Supabase project has been restored to ACTIVE_HEALTHY and its existing schema/migration history inspected. Its existing processing `document_revisions` table has a different schema, so the studio API now uses a separate `studio_document_revisions` table. The migration remains unapplied pending CI and final review.
 
 ## Access-control requirement (not yet satisfied)
 
