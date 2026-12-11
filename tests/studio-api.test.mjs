@@ -181,6 +181,14 @@ test("scanner callback is fail-closed and uses atomic expected-parent promotion"
   assert.match(migration, /drop policy if exists documents_storage_insert_own/);
 });
 
+test("studio revision schema does not collide with the existing processing revision table", async () => {
+  const migration = await readFile(new URL("../supabase/migrations/20261211203600_paperpilot_shared_studio_sessions.sql", import.meta.url), "utf8");
+  assert.match(migration, /create table if not exists public\.studio_document_revisions/i);
+  assert.doesNotMatch(migration, /create table if not exists public\.document_revisions/i);
+  assert.match(migration, /references public\.studio_document_revisions\(id\)/i);
+  assert.match(migration, /current_user <> 'service_role'/);
+});
+
 test("scanner worker verifies quarantine integrity and never promotes an indeterminate verdict", async () => {
   const worker = await readFile(new URL("../services/malware-scanner/worker.mjs", import.meta.url), "utf8");
   const migration = await readFile(new URL("../supabase/migrations/20261211203600_paperpilot_shared_studio_sessions.sql", import.meta.url), "utf8");
