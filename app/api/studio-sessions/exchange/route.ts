@@ -5,6 +5,8 @@ import {
   sha256,
   studioCorsHeaders,
   studioForOrigin,
+  sha256Base64Url,
+  safeEqual,
   STUDIO_SESSION_TTL_SECONDS,
 } from "@/lib/studio-api";
 
@@ -22,27 +24,39 @@ export async function POST(request: NextRequest) {
   const studio = studioForOrigin(origin);
   if (!headers || !studio) return NextResponse.json({ error: "Studio origin is not allowed." }, { status: 403 });
 
-  let body: { code?: unknown };
+  let body: { code?: unknown; verifier?: unknown };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400, headers });
   }
-  if (typeof body.code !== "string" || !/^[A-Za-z0-9_-]{40,128}$/.test(body.code)) {
+  if (typeof body.code !== "string" || !/^[A-Za-z0-9_-]{40,128}$/.test(body.code) || typeof body.verifier !== "string" || !/^[A-Za-z0-9_-]{43,128}$/.test(body.verifier)) {
     return NextResponse.json({ error: "Invalid or expired launch code." }, { status: 401, headers });
   }
 
   try {
     const admin = createAdminClient();
     const now = new Date().toISOString();
-    // The conditional UPDATE is the atomic single-use operation. A replay or
-    // concurrent redemption can consume at most one row.
-    const { data: code, error: codeError } = await admin
+    const { data: pendingCode, error: lookupError } = await admin
       .from("studio_launch_codes")
-      .update({ consumed_at: now })
+      .select("id,code_challenge")
       .eq("code_hash", sha256(body.code))
       .eq("studio", studio)
       .eq("studio_origin", origin)
+      .is("consumed_at", null)
+      .gt("expires_at", now)
+      .maybeSingle();
+    if (lookupError) throw lookupError;
+    if (!pendingCode || !safeEqual(sha256Base64Url(body.verifier), pendingCode.code_challenge)) {
+      return NextResponse.json({ error: "Invalid, expired, or already used launch code." }, { status: 401, headers });
+    }
+
+    // The conditional UPDATE is the atomic single-use operation. The verifier
+    // is checked before consumption so a code-only interceptor cannot burn it.
+    const { data: code, error: codeError } = await admin
+      .from("studio_launch_codes")
+      .update({ consumed_at: now })
+      .eq("id", pendingCode.id)
       .is("consumed_at", null)
       .gt("expires_at", now)
       .select("id,owner_id,document_id,revision_id,studio")
