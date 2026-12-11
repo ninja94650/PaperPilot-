@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Download, FileText, Presentation, Upload, ArrowDown, ArrowUp, Trash2, Save, ShieldCheck } from "lucide-react";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
@@ -80,7 +80,7 @@ function saveDownload(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-export default function OfficeDocumentStudio({ kind }: { kind: StudioKind }) {
+export default function OfficeDocumentStudio({ kind, initialFile }: { kind: StudioKind; initialFile?: File }) {
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -140,7 +140,7 @@ export default function OfficeDocumentStudio({ kind }: { kind: StudioKind }) {
     } finally { setBusy(false); }
   }
 
-  function updateParagraph(index: number, text: string) {
+  useEffect(() => {\n    if (initialFile && initialFile !== file) void openFile(initialFile);\n  }, [initialFile]);\n\n  function updateParagraph(index: number, text: string) {
     setWordParagraphs((items) => items.map((item, i) => i === index ? { text } : item));
     setDirty(true);
   }
@@ -176,7 +176,7 @@ export default function OfficeDocumentStudio({ kind }: { kind: StudioKind }) {
           const textNodes = localElements(paragraph, "t");
           if (textNodes.length) {
             textNodes[0].textContent = wordParagraphs[index].text;
-            textNodes[0].setAttributeNS(XML_NS, "xml:space", "preserve");
+            textNodes[0].setAttributeNS("http://www.w3.org/XML/1998/namespace", "xml:space", "preserve");
             textNodes.slice(1).forEach((node) => node.textContent = "");
           } else if (wordParagraphs[index].text) {
             const run = doc.createElementNS(XML_NS, "w:r");
@@ -225,7 +225,7 @@ export default function OfficeDocumentStudio({ kind }: { kind: StudioKind }) {
         : "application/vnd.openxmlformats-officedocument.presentationml.presentation";
       const extension = kind === "word" ? ".docx" : ".pptx";
       const base = file.name.replace(/\.(docx|pptx)$/i, "");
-      saveDownload(new Blob([zipped], { type: mime }), base + "-edited" + extension);
+      const outputBuffer = new ArrayBuffer(zipped.byteLength);\n      new Uint8Array(outputBuffer).set(zipped);\n      saveDownload(new Blob([outputBuffer], { type: mime }), base + "-edited" + extension);
       setDirty(false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not export this Office document.");
