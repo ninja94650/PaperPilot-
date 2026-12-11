@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download, Trash2, FileText, LoaderCircle, Check, AlertCircle } from "lucide-react";
+import { Download, Trash2, FileText, LoaderCircle, Check, AlertCircle, ExternalLink } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { CLOUD_DOCUMENTS_DISABLED_MESSAGE, CLOUD_DOCUMENTS_ENABLED } from "@/lib/cloud-security";
 
@@ -23,6 +23,84 @@ export default function CloudDocuments({ documents }: { documents: DocumentRow[]
 
   function download() {
     setMessage(CLOUD_DOCUMENTS_DISABLED_MESSAGE);
+  }
+
+  function studioForDocument(doc: DocumentRow): "pdf" | "picture" | null {
+    if (doc.mime_type === "application/pdf") return "pdf";
+    if (["image/jpeg", "image/png", "image/webp"].includes(doc.mime_type)) return "picture";
+    return null;
+  }
+
+  async function launch(doc: DocumentRow) {
+    const studio = studioForDocument(doc);
+    const configuredUrl = studio === "pdf"
+      ? process.env.NEXT_PUBLIC_PDF_EDITOR_URL
+      : studio === "picture"
+        ? process.env.NEXT_PUBLIC_PICTURE_EDITOR_URL
+        : null;
+    if (!studio || !configuredUrl) {
+      setMessage("This document's studio is not configured for secure launch yet. Word and Presentation also require the WOPI service.");
+      return;
+    }
+
+    let studioOrigin: string;
+    try {
+      const parsed = new URL(configuredUrl);
+      if (parsed.protocol !== "https:") throw new Error("Studio URL must use HTTPS.");
+      studioOrigin = parsed.origin;
+    } catch {
+      setMessage("The configured studio URL is invalid.");
+      return;
+    }
+
+    const popup = window.open("about:blank", "_blank", "popup,width=1440,height=960");
+    if (!popup) {
+      setMessage("Your browser blocked the studio window. Allow pop-ups for PaperPilot and retry.");
+      return;
+    }
+
+    setBusy(doc.id);
+    setMessage("Waiting for the studio to establish its secure launch challenge…");
+    let finished = false;
+    const timeout = window.setTimeout(() => {
+      if (finished) return;
+      finished = true;
+      window.removeEventListener("message", onReady);
+      popup.close();
+      setBusy(null);
+      setMessage("The studio did not respond in time. Please retry.");
+    }, 20000);
+
+    const onReady = async (event: MessageEvent) => {
+      if (event.source !== popup || event.origin !== studioOrigin) return;
+      const data = event.data as { type?: unknown; studio?: unknown; codeChallenge?: unknown } | null;
+      if (!data || data.type !== "PAPERPILOT_STUDIO_READY" || data.studio !== studio ||
+          typeof data.codeChallenge !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(data.codeChallenge)) return;
+      if (finished) return;
+      finished = true;
+      window.clearTimeout(timeout);
+      window.removeEventListener("message", onReady);
+      try {
+        const response = await fetch("/api/studio-sessions", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ studio, documentId: doc.id, codeChallenge: data.codeChallenge }),
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "The secure launch could not be created.");
+        popup.postMessage({ type: "PAPERPILOT_STUDIO_LAUNCH", launchCode: payload.launchCode }, studioOrigin);
+        setMessage("Secure launch code delivered. The document remains protected by its studio session.");
+      } catch (error) {
+        popup.close();
+        setMessage(error instanceof Error ? error.message : "The studio could not be launched.");
+      } finally {
+        setBusy(null);
+      }
+    };
+
+    window.addEventListener("message", onReady);
+    popup.location.assign(studioOrigin);
   }
 
   async function remove(id: string, path: string) {
@@ -88,6 +166,16 @@ export default function CloudDocuments({ documents }: { documents: DocumentRow[]
             </div>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
+            {studioForDocument(doc) && (
+              <button
+                disabled={!!busy}
+                onClick={() => void launch(doc)}
+                style={actionBtnStyle}
+              >
+                {busy === doc.id ? <LoaderCircle size={13} className="spin-fast" /> : <ExternalLink size={13} />}
+                <span>Open Studio</span>
+              </button>
+            )}
             <button
               disabled={!CLOUD_DOCUMENTS_ENABLED || !!busy}
               onClick={() => download()}
