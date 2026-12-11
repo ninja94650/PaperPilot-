@@ -170,6 +170,18 @@ test("scanner callback is fail-closed and uses atomic expected-parent promotion"
   assert.match(migration, /documents-quarantine/);
 });
 
+test("document deletion cascades studio access and cleans every revision bucket", async () => {
+  const route = await readFile(new URL("../app/api/documents/[documentId]/route.ts", import.meta.url), "utf8");
+  const client = await readFile(new URL("../components/cloud-documents.tsx", import.meta.url), "utf8");
+  assert.match(route, /auth\.auth\.getUser\(\)/);
+  assert.match(route, /document_revisions/);
+  assert.match(route, /documents-quarantine/);
+  assert.match(route, /Remove metadata first/);
+  assert.match(route, /studio_audit_events/);
+  assert.match(client, /fetch\("\/api\/documents\//);
+  assert.doesNotMatch(client, /storage\.from\("documents"\)\.remove/);
+});
+
 test("session revocation is wired to account sign-out", async () => {
   const account = await readFile(new URL("../app/account/page.tsx", import.meta.url), "utf8");
   const close = await readFile(new URL("../app/api/studio-sessions/[sessionId]/close/route.ts", import.meta.url), "utf8");
