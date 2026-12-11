@@ -3072,3 +3072,12 @@ a {
     display: none;
   }
 }
+
+
+/* Standalone studio navigation and motion */
+.pdf-topbar{position:sticky;top:0;z-index:30;backdrop-filter:blur(16px);background:color-mix(in srgb,var(--bg-surface) 88%,transparent);transition:box-shadow .2s ease}
+.pdf-topbar a,.pdf-footer button{transition:color .18s ease,background .18s ease,transform .18s ease}
+.pdf-footer button:hover{transform:translateX(-2px)}
+.pdf-launch{animation:studio-enter .28s ease both}
+@keyframes studio-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.pdf-launch,.pdf-topbar a,.pdf-footer button{animation:none;transition:none}}
