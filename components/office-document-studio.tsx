@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Download, FileText, Presentation, Upload, ArrowDown, ArrowUp, Trash2, Save, ShieldCheck } from "lucide-react";
+import { Download, FileText, Presentation, Upload, ArrowDown, ArrowUp, Trash2, ShieldCheck } from "lucide-react";
+import { MAX_OFFICE_ARCHIVE_BYTES, preflightOfficeZip } from "@/lib/office-archive-policy";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
 type StudioKind = "word" | "presentation";
@@ -9,53 +10,8 @@ type SlideShape = { text: string };
 type SlideModel = { relId: string; target: string; shapes: SlideShape[] };
 type WordParagraph = { text: string };
 
-const MAX_ARCHIVE_BYTES = 40 * 1024 * 1024;
-const MAX_UNCOMPRESSED_BYTES = 200 * 1024 * 1024;
-const MAX_ARCHIVE_ENTRIES = 5000;
 const XML_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-const P_NS = "http://schemas.openxmlformats.org/presentationml/2006/main";
-
-function readU16(view: DataView, offset: number) { return view.getUint16(offset, true); }
-function readU32(view: DataView, offset: number) { return view.getUint32(offset, true); }
-
-/** Reject ZIP64, encrypted, traversal and excessive-expansion packages before inflating. */
-function preflightZip(bytes: Uint8Array) {
-  if (bytes.byteLength < 22 || bytes.byteLength > MAX_ARCHIVE_BYTES) throw new Error("Office file must be a valid ZIP package smaller than 40 MB.");
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  let eocd = -1;
-  for (let i = bytes.length - 22, min = Math.max(0, bytes.length - 65557); i >= min; i--) {
-    if (readU32(view, i) === 0x06054b50) { eocd = i; break; }
-  }
-  if (eocd < 0) throw new Error("The Office package directory is missing or invalid.");
-  const count = readU16(view, eocd + 10);
-  const directorySize = readU32(view, eocd + 12);
-  const directoryOffset = readU32(view, eocd + 16);
-  if (count === 0xffff || directorySize === 0xffffffff || directoryOffset === 0xffffffff || count > MAX_ARCHIVE_ENTRIES) {
-    throw new Error("ZIP64 or unusually large Office packages are not supported.");
-  }
-  if (directoryOffset + directorySize > eocd || directoryOffset < 0) throw new Error("The Office package directory is malformed.");
-  let offset = directoryOffset;
-  let expanded = 0;
-  for (let i = 0; i < count; i++) {
-    if (offset + 46 > eocd || readU32(view, offset) !== 0x02014b50) throw new Error("The Office package contains an invalid directory entry.");
-    const flags = readU16(view, offset + 8);
-    const compressed = readU32(view, offset + 20);
-    const uncompressed = readU32(view, offset + 24);
-    const nameLength = readU16(view, offset + 28);
-    const extraLength = readU16(view, offset + 30);
-    const commentLength = readU16(view, offset + 32);
-    if (flags & 1) throw new Error("Encrypted Office files are not supported.");
-    if (compressed === 0xffffffff || uncompressed === 0xffffffff) throw new Error("ZIP64 entries are not supported.");
-    if (offset + 46 + nameLength + extraLength + commentLength > eocd) throw new Error("The Office package directory is truncated.");
-    const name = new TextDecoder().decode(bytes.subarray(offset + 46, offset + 46 + nameLength));
-    if (name.startsWith("/") || name.split("/").includes("..") || name.includes("\\")) throw new Error("The Office package contains an unsafe path.");
-    expanded += uncompressed;
-    if (expanded > MAX_UNCOMPRESSED_BYTES) throw new Error("The expanded Office file is too large to edit safely.");
-    if (uncompressed > 1024 * 1024 && uncompressed / Math.max(compressed, 1) > 150) throw new Error("The Office package has an unsafe compression ratio.");
-    offset += 46 + nameLength + extraLength + commentLength;
-  }
-}
 
 function parseXml(xml: string, label: string): XMLDocument {
   const parsed = new DOMParser().parseFromString(xml, "application/xml");
@@ -100,9 +56,9 @@ export default function OfficeDocumentStudio({ kind, initialFile, onExported }: 
     try {
       if (kind === "word" && !/\.docx$/i.test(next.name)) throw new Error("This editor supports DOCX. Legacy binary .doc files need conversion to DOCX first.");
       if (kind === "presentation" && !/\.pptx$/i.test(next.name)) throw new Error("This editor supports PPTX. Legacy binary .ppt files need conversion to PPTX first.");
-      if (next.size > MAX_ARCHIVE_BYTES) throw new Error("Choose an Office file smaller than 40 MB.");
+      if (next.size > MAX_OFFICE_ARCHIVE_BYTES) throw new Error("Choose an Office file smaller than 40 MB.");
       const bytes = new Uint8Array(await next.arrayBuffer());
-      preflightZip(bytes);
+      preflightOfficeZip(bytes);
       const entries = unzipSync(bytes);
       const asText = (path: string) => {
         const value = entries[path];
@@ -142,6 +98,8 @@ export default function OfficeDocumentStudio({ kind, initialFile, onExported }: 
 
   useEffect(() => {
     if (initialFile && initialFile !== file) void openFile(initialFile);
+    // openFile is intentionally scoped to this component; only a new File object triggers this effect.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialFile]);
 
   function updateParagraph(index: number, text: string) {
