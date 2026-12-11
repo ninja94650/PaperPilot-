@@ -181,6 +181,20 @@ test("scanner callback is fail-closed and uses atomic expected-parent promotion"
   assert.match(migration, /drop policy if exists documents_storage_insert_own/);
 });
 
+test("scanner worker verifies quarantine integrity and never promotes an indeterminate verdict", async () => {
+  const worker = await readFile(new URL("../services/malware-scanner/worker.mjs", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261211203600_paperpilot_shared_studio_sessions.sql", import.meta.url), "utf8");
+  assert.match(worker, /claim_document_revision_for_scan/);
+  assert.match(worker, /storage\.from\("documents-quarantine"\)/);
+  assert.match(worker, /sha256\(bytes\) !== revision\.sha256/);
+  assert.match(worker, /scanWithClamAV\(bytes\)/);
+  assert.match(worker, /verdict \}\)/);
+  assert.match(migration, /for update skip locked/i);
+  assert.match(migration, /scan_attempts < 5/);
+  assert.match(migration, /interval '10 minutes'/);
+  assert.match(migration, /current_user <> 'service_role'/);
+});
+
 test("revision guard migration uses balanced PostgreSQL dollar quotes", async () => {
   const migration = await readFile(new URL("../supabase/migrations/20261211203600_paperpilot_shared_studio_sessions.sql", import.meta.url), "utf8");
   assert.ok(migration.includes("as $$\nbegin"));
