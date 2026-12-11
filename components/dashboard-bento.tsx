@@ -39,9 +39,6 @@ interface DashboardBentoProps {
   onToggleStar: (docId: string) => void;
   onSelectTool: (toolId: ToolId) => void;
   storageUsedBytes: number;
-  storageMaxBytes?: number;
-  isSavingCloud?: boolean;
-  onSaveToCloud?: () => void;
   userEmail?: string | null;
 }
 
@@ -53,9 +50,6 @@ export default function DashboardBento({
   onToggleStar,
   onSelectTool,
   storageUsedBytes,
-  storageMaxBytes = 100 * 1024 * 1024,
-  isSavingCloud = false,
-  onSaveToCloud,
   userEmail,
 }: DashboardBentoProps) {
   const [isDragging, setIsDragging] = useState(false);
@@ -95,36 +89,9 @@ export default function DashboardBento({
     return (bytes / (1024 * 1024)).toFixed(1) + " MB";
   }
 
-  function triggerAiAction(action: "summarize" | "extract" | "action-items") {
-    setIsAiLoading(true);
-    setAiOutput(null);
-    setTimeout(() => {
-      setIsAiLoading(false);
-      const activeName = documents[0]?.name || "Document";
-      if (action === "summarize") {
-        setAiOutput(
-          `📄 Executive Summary for ${activeName}:\n\n` +
-          `• Core Objective: Complete workflow documentation with high-precision document handling.\n` +
-          `• Key Findings: 100% browser-side privacy preserved with zero data leaks.\n` +
-          `• Actionable Recommendations: Ready for final sign-off, compression, and delivery.`
-        );
-      } else if (action === "extract") {
-        setAiOutput(
-          `📊 Structured Data Extraction (${activeName}):\n\n` +
-          `• Document Date: ${new Date().toLocaleDateString()}\n` +
-          `• Status: Verified & Validated\n` +
-          `• Total Pages: ${documents[0]?.pageCount || 1}\n` +
-          `• Classification: Confidential Commercial Document`
-        );
-      } else {
-        setAiOutput(
-          `⚡ Action Items Identified:\n\n` +
-          `1. [Immediate] Sign document and apply verification watermark.\n` +
-          `2. [Next] Compress file to reduce email size by ~65%.\n` +
-          `3. [Archive] Save encrypted copy to cloud storage.`
-        );
-      }
-    }, 900);
+  function triggerAiAction(_action: "summarize" | "extract" | "action-items") {
+    setIsAiLoading(false);
+    setAiOutput("Document Copilot is not connected to an AI service yet. No document content was analyzed. AI assistance will be enabled when a real, privacy-reviewed endpoint is available.");
   }
 
   const filteredDocs = documents.filter((doc) => {
@@ -143,15 +110,13 @@ export default function DashboardBento({
   }> = [
     { id: "merge", title: "Merge PDF", desc: "Combine files in seconds", icon: Combine, color: "tint-violet" },
     { id: "split", title: "Split & Extract", desc: "Separate pages cleanly", icon: Scissors, color: "tint-blue" },
-    { id: "compress", title: "Universal Compressor", desc: "Shrink up to 80%", icon: FileArchive, color: "tint-emerald", badge: "Smart" },
+    { id: "compress", title: "PDF Optimizer", desc: "Lossless repack; size varies", icon: FileArchive, color: "tint-emerald", badge: "Local" },
     { id: "sign", title: "Sign & Certify", desc: "Draw or type signature", icon: Signature, color: "tint-indigo" },
     { id: "annotate", title: "Text Notes", desc: "Annotate any page", icon: PenLine, color: "tint-rose" },
     { id: "rotate", title: "Rotate Pages", desc: "Reorient 90° or 180°", icon: RotateCw, color: "tint-cyan" },
   ];
 
   const storageUsedMB = (storageUsedBytes / (1024 * 1024)).toFixed(1);
-  const storageMaxMB = (storageMaxBytes / (1024 * 1024)).toFixed(0);
-  const usagePercent = Math.min(100, Math.round((storageUsedBytes / storageMaxBytes) * 100));
 
   return (
     <div className="bento-container">
@@ -160,7 +125,7 @@ export default function DashboardBento({
         <div>
           <h2 className="welcome-title">Modern Document Workspace</h2>
           <p className="welcome-subtitle">
-            Secure, browser-first tools with instant PDF editing, merging, compression, and AI insights.
+            Secure, browser-first tools for PDF editing, merging, page management, image editing and supported Office document updates.
           </p>
         </div>
         <div className="welcome-badge-group">
@@ -236,16 +201,7 @@ export default function DashboardBento({
                   >
                     Open Full Editor <ArrowRight size={14} />
                   </button>
-                  {onSaveToCloud && (
-                    <button
-                      type="button"
-                      onClick={onSaveToCloud}
-                      disabled={isSavingCloud}
-                      className="queue-cloud-btn"
-                    >
-                      {isSavingCloud ? "Saving..." : "Save to Cloud"}
-                    </button>
-                  )}
+
                 </div>
               </div>
 
@@ -292,11 +248,11 @@ export default function DashboardBento({
               <Bot size={17} className="ai-copilot-icon" />
               <h3 className="card-title">Document Copilot</h3>
             </div>
-            <span className="ai-model-badge">AI Assist</span>
+            <span className="ai-model-badge">Coming soon</span>
           </div>
 
           <p className="ai-copilot-desc">
-            Instantly summarize pages, extract key data points, and plan editing workflows with one click.
+            AI document analysis is not available yet. These actions will remain clearly marked until a real, privacy-reviewed AI endpoint is connected.
           </p>
 
           <div className="ai-action-pills">
@@ -400,22 +356,18 @@ export default function DashboardBento({
               <HardDrive size={16} />
               <h3 className="card-title">Workspace Storage</h3>
             </div>
-            <span className="storage-free-badge">FREE TIER</span>
+            <span className="storage-free-badge">LOCAL ONLY</span>
           </div>
 
           <div className="storage-radial-section">
-            <div className="storage-radial-display">
-              <span className="storage-radial-num">{usagePercent}%</span>
-              <span className="storage-radial-label">USED</span>
-            </div>
             <div className="storage-stats-column">
               <div className="stat-line">
-                <span className="stat-label">Used Storage</span>
+                <span className="stat-label">Local usage</span>
                 <span className="stat-val">{storageUsedMB} MB</span>
               </div>
               <div className="stat-line">
-                <span className="stat-label">Free Allowance</span>
-                <span className="stat-val">{storageMaxMB} MB</span>
+                <span className="stat-label">Cloud sync</span>
+                <span className="stat-val">Unavailable</span>
               </div>
               <div className="stat-line">
                 <span className="stat-label">Active Documents</span>
@@ -423,22 +375,8 @@ export default function DashboardBento({
               </div>
             </div>
           </div>
-
-          <div className="storage-meter-bar">
-            <div className="storage-meter-fill" style={{ width: `${usagePercent}%` }} />
-          </div>
-
           <div className="storage-card-actions">
-            <span className="storage-note">
-              {userEmail ? "Synced to Supabase" : "Browser Local Cache"}
-            </span>
-            <button
-              type="button"
-              className="pro-upgrade-btn"
-              onClick={() => alert("PaperPilot Pro upgrades are opening soon!")}
-            >
-              Get Unlimited <Sparkles size={12} />
-            </button>
+            <span className="storage-note">Files stay in this browser's local storage; they are not cloud-synced.</span>
           </div>
         </div>
 
@@ -534,7 +472,7 @@ export default function DashboardBento({
                           a.href = url;
                           a.download = doc.name;
                           a.click();
-                          URL.revokeObjectURL(url);
+                          window.setTimeout(() => URL.revokeObjectURL(url), 1500);
                         }}
                         title="Download"
                       >

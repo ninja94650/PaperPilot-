@@ -1,14 +1,12 @@
 "use client";
 
-import React, { useState, DragEvent } from "react";
+import React, { useState, useEffect, DragEvent } from "react";
 import {
   FileArchive,
   Download,
-  CloudUpload,
   Check,
   Zap,
   ShieldCheck,
-  Sparkles,
   LoaderCircle,
   FileText
 } from "lucide-react";
@@ -16,16 +14,19 @@ import { optimizePdf } from "@/lib/pdf-tools";
 
 interface CompressorStudioProps {
   onOptimized: (file: File) => void;
-  onSaveToCloud?: (file: File) => Promise<void>;
 }
 
-export default function CompressorStudio({ onOptimized, onSaveToCloud }: CompressorStudioProps) {
+export default function CompressorStudio({ onOptimized }: CompressorStudioProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [level, setLevel] = useState<"extreme" | "recommended" | "low">("recommended");
-  const [isCompressing, setIsCompressing] = useState(false);
+  const [isOptimizing, setIsOptimizing] = useState(false);
   const [resultFile, setResultFile] = useState<File | null>(null);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+
+  useEffect(() => () => {
+    if (resultUrl) URL.revokeObjectURL(resultUrl);
+  }, [resultUrl]);
 
   function handleDrop(e: DragEvent<HTMLDivElement>) {
     e.preventDefault();
@@ -41,8 +42,8 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
   }
 
   async function executeCompress() {
-    if (!selectedFile || isCompressing) return;
-    setIsCompressing(true);
+    if (!selectedFile || isOptimizing) return;
+    setIsOptimizing(true);
     try {
       const res = await optimizePdf(selectedFile, level);
       const buffer = new ArrayBuffer(res.bytes.byteLength);
@@ -53,9 +54,9 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
       setResultUrl(url);
       onOptimized(file);
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Compression failed");
+      alert(err instanceof Error ? err.message : "PDF optimization failed");
     } finally {
-      setIsCompressing(false);
+      setIsOptimizing(false);
     }
   }
 
@@ -65,16 +66,16 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
   }
 
   const reductionRatio = selectedFile && resultFile
-    ? Math.max(0, Math.round(((selectedFile.size - resultFile.size) / selectedFile.size) * 100))
+    ? Math.round(((selectedFile.size - resultFile.size) / selectedFile.size) * 100)
     : 0;
 
   return (
     <div className="studio-container">
       <div className="studio-header-row">
         <div>
-          <h2 className="studio-title">Universal PDF Compressor</h2>
+          <h2 className="studio-title">PDF Optimizer</h2>
           <p className="studio-sub">
-            Shrink document file sizes for easy email sharing and faster web viewing while retaining visual clarity.
+            Repack PDF structures without rasterizing pages. Size reductions are not guaranteed; image downsampling is not performed.
           </p>
         </div>
         <span className="privacy-pill">
@@ -107,7 +108,7 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
               }}
             />
             <FileArchive size={36} className="compress-icon" />
-            <h3>Drop a PDF to compress</h3>
+            <h3>Drop a PDF to optimize</h3>
             <p>
               or <label htmlFor="compress-file-picker" className="link-text">choose a file</label> from your device
             </p>
@@ -135,17 +136,17 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
             </div>
 
             {/* Presets Grid */}
-            <div className="presets-title">Choose Compression Intensity</div>
+            <div className="presets-title">Choose Optimization Mode</div>
             <div className="presets-grid">
               <div
                 className={`preset-card ${level === "extreme" ? "active" : ""}`}
                 onClick={() => setLevel("extreme")}
               >
                 <div className="preset-head">
-                  <b>Extreme</b>
-                  <span className="preset-ratio">Up to -75%</span>
+                  <b>Metadata-light</b>
+                  <span className="preset-ratio">Clears standard metadata</span>
                 </div>
-                <p>Maximum compression. Ideal for quick email attachments and mobile viewing.</p>
+                <p>Repackages the PDF and clears standard document metadata fields. Embedded images are not downsampled.</p>
               </div>
 
               <div
@@ -153,10 +154,10 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
                 onClick={() => setLevel("recommended")}
               >
                 <div className="preset-head">
-                  <b>Recommended</b>
-                  <span className="preset-ratio-recommended">Up to -50%</span>
+                  <b>Balanced</b>
+                  <span className="preset-ratio-recommended">Lossless object streams</span>
                 </div>
-                <p>Balanced quality and file size. Good for general office and legal documents.</p>
+                <p>Repackages the PDF with object streams while preserving standard metadata. The output may be larger or smaller.</p>
               </div>
 
               <div
@@ -164,10 +165,10 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
                 onClick={() => setLevel("low")}
               >
                 <div className="preset-head">
-                  <b>Low</b>
-                  <span className="preset-ratio">Up to -25%</span>
+                  <b>Compatibility</b>
+                  <span className="preset-ratio">Traditional PDF objects</span>
                 </div>
-                <p>Lossless stream cleanup and object optimization. Preserves maximum resolution.</p>
+                <p>Uses traditional PDF objects for compatibility. It is not intended to reduce file size.</p>
               </div>
             </div>
 
@@ -175,22 +176,22 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
               type="button"
               className="compress-action-btn"
               onClick={executeCompress}
-              disabled={isCompressing}
+              disabled={isOptimizing}
             >
-              {isCompressing ? (
+              {isOptimizing ? (
                 <>
                   <LoaderCircle size={16} className="spin-fast" /> Optimizing Document...
                 </>
               ) : (
                 <>
-                  <Zap size={16} /> Compress Document Now
+                  <Zap size={16} /> Optimize PDF
                 </>
               )}
             </button>
           </div>
         )}
 
-        {/* Compression Result Banner */}
+        {/* Optimization Result Banner */}
         {resultFile && resultUrl && (
           <div className="compression-result-card">
             <div className="result-stats-group">
@@ -204,7 +205,7 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
                 <span className="metric-value-green">{formatBytes(resultFile.size)}</span>
               </div>
               <div className="result-badge-pill">
-                <Check size={14} /> Saved {reductionRatio}%
+                <Check size={14} /> {reductionRatio > 0 ? `Smaller by ${reductionRatio}%` : reductionRatio < 0 ? `Larger by ${Math.abs(reductionRatio)}%` : "No size change"}
               </div>
             </div>
 
@@ -214,17 +215,9 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
                 download={resultFile.name}
                 className="result-download-btn"
               >
-                <Download size={14} /> Download Compressed PDF
+                <Download size={14} /> Download Optimized PDF
               </a>
-              {onSaveToCloud && (
-                <button
-                  type="button"
-                  className="result-cloud-btn"
-                  onClick={() => onSaveToCloud(resultFile)}
-                >
-                  <CloudUpload size={14} /> Save to Cloud
-                </button>
-              )}
+
             </div>
           </div>
         )}

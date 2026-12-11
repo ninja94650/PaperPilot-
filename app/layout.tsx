@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "PaperPilot — Advanced Document Workspace & PDF SaaS",
-  description: "The modern document platform for merging, editing, converting, signing and optimizing PDFs and Office files with instant browser performance.",
+  description: "A browser-first document workspace for editing and organizing PDFs, images and supported Office files.",
   applicationName: "PaperPilot",
   keywords: [
     "PDF editor",
@@ -11,9 +11,9 @@ export const metadata: Metadata = {
     "document workspace",
     "PDF tools",
     "sign PDF",
-    "compress PDF",
-    "convert DOCX to PDF",
-    "DraftFlow"
+    "PDF optimization",
+    "document editor",
+    "image editor"
   ],
 };
 

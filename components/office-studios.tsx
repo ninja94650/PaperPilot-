@@ -1,17 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import OfficeDocumentStudio from "./office-document-studio";
 import {
   FileText,
-  Presentation,
-  Upload,
-  Sparkles,
-  Check,
   Star,
   Trash2,
-  Share2,
-  Copy
+  ShieldCheck
 } from "lucide-react";
 import { StudioView, WorkspaceDocument } from "@/lib/types";
 import PictureEditor from "./picture-editor";
@@ -35,9 +30,6 @@ export default function OfficeStudios({
   onDeleteDoc,
   onToggleStar,
 }: StudioProps) {
-  const [copiedLink, setCopiedLink] = useState(false);
-
-
   if (view === "image-studio") return <PictureEditor initialFile={initialFile} onExported={(file) => onImportFiles([file])} />;
 
   if (view === "word-studio") return <OfficeDocumentStudio kind="word" initialFile={initialFile} onExported={(file) => onImportFiles([file])} />;
@@ -51,43 +43,23 @@ export default function OfficeStudios({
           <div>
             <h2 className="studio-title">Shared Documents & Collaboration</h2>
             <p className="studio-sub">
-              Create protected sharing links, manage team permissions, and inspect document audit logs.
+              Secure sharing is unavailable until server-side share sessions, access controls and expiry enforcement are implemented.
             </p>
           </div>
         </div>
-
-        <div className="shared-link-generator-card">
+        <div className="shared-link-generator-card" role="status">
           <div className="generator-header">
-            <Share2 size={18} />
-            <b>Quick Share Link Generator</b>
+            <ShieldCheck size={18} />
+            <b>Secure sharing is not enabled</b>
           </div>
-          <p>Generate a secure, time-limited viewing link for the current workspace session.</p>
-          <div className="link-input-row">
-            <input
-              type="text"
-              readOnly
-              value={`https://paperpilot.app/share/session-${Math.random().toString(36).substring(7)}`}
-              className="share-link-input"
-            />
-            <button
-              type="button"
-              className="copy-link-btn"
-              onClick={() => {
-                navigator.clipboard.writeText(window.location.origin);
-                setCopiedLink(true);
-                setTimeout(() => setCopiedLink(false), 2000);
-              }}
-            >
-              {copiedLink ? <Check size={14} /> : <Copy size={14} />}
-              <span>{copiedLink ? "Copied" : "Copy Link"}</span>
-            </button>
-          </div>
+          <p>
+            PaperPilot does not currently create public share links. Your documents remain in this workspace; no placeholder URL is generated or copied.
+          </p>
         </div>
       </div>
     );
   }
 
-  // All Documents, Recent, Starred
   const filtered = documents.filter((d) => {
     if (view === "starred") return d.isStarred;
     return true;

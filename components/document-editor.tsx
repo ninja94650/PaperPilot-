@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { zipSync } from "fflate";
 import {
   X,
   RotateCw,
@@ -11,7 +12,6 @@ import {
   Stamp,
   Binary,
   Download,
-  CloudUpload,
   Plus,
   Trash2,
   Copy,
@@ -27,7 +27,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Layers,
-  Sparkles,
   Eraser
 } from "lucide-react";
 import { WorkspaceDocument, ToolId } from "@/lib/types";
@@ -37,6 +36,7 @@ import {
   duplicatePage,
   reorderPages,
   splitPdf,
+  extractPages,
   addTextToPdf,
   embedSignatureImage,
   addWatermarkToPdf,
@@ -50,7 +50,6 @@ interface DocumentEditorProps {
   onClose: () => void;
   onUpdateDocument: (docId: string, nextFile: File, nextBlobUrl: string) => void;
   autosaveStatus?: string;
-  onSaveToCloud?: (file: File) => Promise<void>;
   initialTool?: ToolId;
 }
 
@@ -59,7 +58,6 @@ export default function DocumentEditor({
   onClose,
   onUpdateDocument,
   autosaveStatus,
-  onSaveToCloud,
   initialTool,
 }: DocumentEditorProps) {
   const [doc, setDoc] = useState<WorkspaceDocument>(initialDoc);
@@ -72,13 +70,17 @@ export default function DocumentEditor({
 
   // Modals and panels
   const [activePanel, setActivePanel] = useState<
-    "none" | "annotate" | "sign" | "watermark" | "page-numbers" | "compress"
+    "none" | "annotate" | "sign" | "watermark" | "page-numbers" | "compress" | "pages"
   >(initialTool === "annotate" ? "annotate" : initialTool === "sign" ? "sign" : "none");
 
   // Annotate state
   const [annotationText, setAnnotationText] = useState("");
   const [annotationColor, setAnnotationColor] = useState<"dark" | "blue" | "red">("dark");
   const [annotationSize, setAnnotationSize] = useState(14);
+  const [annotationX, setAnnotationX] = useState(42);
+  const [annotationY, setAnnotationY] = useState(720);
+  const [signatureX, setSignatureX] = useState(48);
+  const [signatureY, setSignatureY] = useState(48);
 
   // Sign state
   const [signMode, setSignMode] = useState<"draw" | "type">("draw");
@@ -99,6 +101,7 @@ export default function DocumentEditor({
 
   // Compression level
   const [compressLevel, setCompressLevel] = useState<"extreme" | "recommended" | "low">("recommended");
+  const [pageRange, setPageRange] = useState("1");
 
   // Keep preview URL updated
   useEffect(() => {
@@ -277,6 +280,44 @@ export default function DocumentEditor({
     }
   }
 
+  async function handleSplitDocument() {
+    if (!doc.file || isBusy) return;
+    setIsBusy(true);
+    setBusyMessage("Splitting PDF into individual pages...");
+    try {
+      const parts = await splitPdf(doc.file);
+      const entries = Object.fromEntries(parts.map((part) => [part.filename, part.bytes]));
+      const archive = zipSync(entries, { level: 6 });
+      const blob = new Blob([archive.slice().buffer as ArrayBuffer], { type: "application/zip" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = doc.name.replace(/\.pdf$/i, "") + "-split-pages.zip";
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setActivePanel("none");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Split failed");
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleExtractPages() {
+    if (!doc.file || isBusy) return;
+    setIsBusy(true);
+    setBusyMessage("Extracting selected pages...");
+    try {
+      const result = await extractPages(doc.file, pageRange);
+      await applyFileChange(result.bytes, result.filename);
+      setActivePanel("none");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Page extraction failed");
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
   async function handleApplyAnnotation() {
     if (!doc.file || !annotationText.trim() || isBusy) return;
     setIsBusy(true);
@@ -291,6 +332,8 @@ export default function DocumentEditor({
         pageIndex: activePage,
         fontSize: annotationSize,
         color: colorMap[annotationColor],
+        x: annotationX,
+        y: annotationY,
       });
       await applyFileChange(result.bytes, doc.name);
       setActivePanel("none");
@@ -315,6 +358,8 @@ export default function DocumentEditor({
         const dataUrl = canvas.toDataURL("image/png");
         const result = await embedSignatureImage(doc.file, dataUrl, {
           pageIndex: activePage,
+          x: signatureX,
+          y: signatureY,
           width: 170,
         });
         await applyFileChange(result.bytes, doc.name);
@@ -322,9 +367,18 @@ export default function DocumentEditor({
         if (!typedSignName.trim()) {
           throw new Error("Please type your signature name.");
         }
+        const normalizedColor = signColor.replace("#", "");
         const result = await addTextToPdf(doc.file, typedSignName, true, {
           pageIndex: activePage,
           fontSize: 24,
+          signatureStyle: typedSignStyle,
+          x: signatureX,
+          y: signatureY,
+          color: {
+            r: parseInt(normalizedColor.slice(0, 2), 16) / 255,
+            g: parseInt(normalizedColor.slice(2, 4), 16) / 255,
+            b: parseInt(normalizedColor.slice(4, 6), 16) / 255,
+          },
         });
         await applyFileChange(result.bytes, doc.name);
       }
@@ -393,7 +447,7 @@ export default function DocumentEditor({
     a.href = url;
     a.download = doc.name;
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
 
   return (
@@ -428,6 +482,16 @@ export default function DocumentEditor({
             >
               <RotateCw size={15} />
               <span>Rotate</span>
+            </button>
+            <button
+              type="button"
+              className={`editor-tool-btn ${activePanel === "pages" ? "active" : ""}`}
+              onClick={() => setActivePanel((p) => (p === "pages" ? "none" : "pages"))}
+              disabled={isBusy}
+              title="Split PDF or extract pages"
+            >
+              <Scissors size={15} />
+              <span>Split / Extract</span>
             </button>
             <button
               type="button"
@@ -482,17 +546,7 @@ export default function DocumentEditor({
           </div>
 
           <div className="editor-right-actions">
-            {onSaveToCloud && doc.file && (
-              <button
-                type="button"
-                className="editor-cloud-save-btn"
-                onClick={() => onSaveToCloud(doc.file!)}
-                disabled={isBusy}
-              >
-                <CloudUpload size={14} />
-                <span>Cloud</span>
-              </button>
-            )}
+
             <button
               type="button"
               className="editor-download-btn"
@@ -515,6 +569,32 @@ export default function DocumentEditor({
         </header>
 
         {/* Dynamic Tool Sub-Panel */}
+        {activePanel === "pages" && (
+          <div className="editor-subpanel">
+            <div className="subpanel-header">
+              <b>Split or Extract Pages</b>
+              <small>Enter page numbers such as 1, 3-5, 8. Splitting downloads one PDF per page in a ZIP archive.</small>
+            </div>
+            <input
+              type="text"
+              className="subpanel-input"
+              value={pageRange}
+              onChange={(event) => setPageRange(event.target.value)}
+              placeholder="1, 3-5, 8"
+              aria-label="Pages to extract"
+            />
+            <div className="subpanel-options">
+              <button type="button" className="subpanel-apply-btn" onClick={handleExtractPages} disabled={!pageRange.trim() || isBusy}>
+                <Layers size={14} /> Extract selected pages
+              </button>
+              <button type="button" className="subpanel-apply-btn" onClick={handleSplitDocument} disabled={isBusy || pageCount < 2}>
+                <Scissors size={14} /> Split every page
+              </button>
+              <button type="button" className="subpanel-cancel-btn" onClick={() => setActivePanel("none")}>Cancel</button>
+            </div>
+          </div>
+        )}
+
         {activePanel === "annotate" && (
           <div className="editor-subpanel">
             <div className="subpanel-header">
@@ -529,6 +609,11 @@ export default function DocumentEditor({
               onChange={(e) => setAnnotationText(e.target.value)}
               autoFocus
             />
+            <div className="subpanel-options">
+              <label>PDF X <input type="number" min="0" value={annotationX} onChange={(event) => setAnnotationX(Number(event.target.value))} /></label>
+              <label>PDF Y <input type="number" min="0" value={annotationY} onChange={(event) => setAnnotationY(Number(event.target.value))} /></label>
+              <small>Coordinates are PDF points from the bottom-left corner.</small>
+            </div>
             <div className="subpanel-options">
               <span className="option-label">Color:</span>
               <button
@@ -615,6 +700,11 @@ export default function DocumentEditor({
                     </span>
                   )}
                 </div>
+                <div className="subpanel-options">
+                  <label>PDF X <input type="number" min="0" value={signatureX} onChange={(event) => setSignatureX(Number(event.target.value))} /></label>
+                  <label>PDF Y <input type="number" min="0" value={signatureY} onChange={(event) => setSignatureY(Number(event.target.value))} /></label>
+                  <small>Coordinates are PDF points from the bottom-left corner.</small>
+                </div>
                 <div className="signature-canvas-footer">
                   <div className="canvas-colors">
                     <button
@@ -663,6 +753,27 @@ export default function DocumentEditor({
                   onChange={(e) => setTypedSignName(e.target.value)}
                   autoFocus
                 />
+                <div className="subpanel-options">
+                  <label>PDF X <input type="number" min="0" value={signatureX} onChange={(event) => setSignatureX(Number(event.target.value))} /></label>
+                  <label>PDF Y <input type="number" min="0" value={signatureY} onChange={(event) => setSignatureY(Number(event.target.value))} /></label>
+                  <small>Coordinates are PDF points from the bottom-left corner.</small>
+                </div>
+                <label className="option-label" htmlFor="typed-sign-style">Signature style</label>
+                <select
+                  id="typed-sign-style"
+                  className="subpanel-input"
+                  value={typedSignStyle}
+                  onChange={(event) => setTypedSignStyle(event.target.value as "script" | "formal" | "casual")}
+                >
+                  <option value="script">Script</option>
+                  <option value="formal">Formal</option>
+                  <option value="casual">Casual / Monospace</option>
+                </select>
+                <div className="canvas-colors">
+                  <button type="button" className={`color-dot dot-blue ${signColor === "#1e3a8a" ? "active" : ""}`} onClick={() => setSignColor("#1e3a8a")} title="Navy Blue" />
+                  <button type="button" className={`color-dot dot-dark ${signColor === "#0f172a" ? "active" : ""}`} onClick={() => setSignColor("#0f172a")} title="Charcoal" />
+                  <button type="button" className={`color-dot dot-purple ${signColor === "#6d28d9" ? "active" : ""}`} onClick={() => setSignColor("#6d28d9")} title="Royal Violet" />
+                </div>
                 {typedSignName && (
                   <div className="typed-sign-preview-box">
                     <span className="cursive-preview-text">{typedSignName}</span>
@@ -848,14 +959,19 @@ export default function DocumentEditor({
                       </div>
                     </div>
 
-                    {/* Miniature Page Representation */}
-                    <div className="page-thumb-preview-box">
-                      <div className="mini-doc-lines">
-                        <div className="mini-line-heading" />
-                        <div className="mini-line" />
-                        <div className="mini-line" />
-                        <div className="mini-line short" />
-                      </div>
+                    {/* Native browser PDF page preview for the selected page. */}
+                    <div className="page-thumb-preview-box" style={{ overflow: "hidden", pointerEvents: "none" }}>
+                      {doc.blobUrl ? (
+                        <iframe
+                          src={`${doc.blobUrl}#page=${idx + 1}&toolbar=0&navpanes=0&scrollbar=0&view=Fit`}
+                          title={`Preview of page ${idx + 1}`}
+                          tabIndex={-1}
+                          aria-hidden="true"
+                          style={{ width: "100%", height: 138, border: 0, display: "block" }}
+                        />
+                      ) : (
+                        <span className="mini-doc-lines" aria-label="Page preview unavailable" />
+                      )}
                     </div>
 
                     {/* Reorder Up / Down Controls */}

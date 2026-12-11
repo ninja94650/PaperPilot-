@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, DragEvent } from "react";
+import React, { useState, useEffect, DragEvent } from "react";
 import {
   Combine,
   Plus,
@@ -9,28 +9,29 @@ import {
   Trash2,
   FileStack,
   Download,
-  CloudUpload,
   Check,
   RotateCw,
   LoaderCircle,
   FileText,
   Layers,
-  Sparkles
 } from "lucide-react";
 import { MergeFileItem } from "@/lib/types";
 import { mergePdfs, getPdfInfo } from "@/lib/pdf-tools";
 
 interface MergeStudioProps {
   onMergeComplete: (mergedFile: File) => void;
-  onSaveToCloud?: (file: File) => Promise<void>;
 }
 
-export default function MergeStudio({ onMergeComplete, onSaveToCloud }: MergeStudioProps) {
+export default function MergeStudio({ onMergeComplete }: MergeStudioProps) {
   const [items, setItems] = useState<MergeFileItem[]>([]);
   const [isMerging, setIsMerging] = useState(false);
   const [mergedResult, setMergedResult] = useState<File | null>(null);
   const [mergedBlobUrl, setMergedBlobUrl] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+
+  useEffect(() => () => {
+    if (mergedBlobUrl) URL.revokeObjectURL(mergedBlobUrl);
+  }, [mergedBlobUrl]);
 
   async function addFiles(files: FileList | File[]) {
     const newItems: MergeFileItem[] = [];
@@ -279,15 +280,7 @@ export default function MergeStudio({ onMergeComplete, onSaveToCloud }: MergeStu
                   >
                     <Download size={14} /> Download PDF
                   </a>
-                  {onSaveToCloud && (
-                    <button
-                      type="button"
-                      className="merge-cloud-btn"
-                      onClick={() => onSaveToCloud(mergedResult)}
-                    >
-                      <CloudUpload size={14} /> Save to Cloud
-                    </button>
-                  )}
+
                 </div>
               </div>
 

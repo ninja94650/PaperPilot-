@@ -211,6 +211,7 @@ export async function addTextToPdf(
     pageIndex?: number;
     fontSize?: number;
     color?: { r: number; g: number; b: number };
+    signatureStyle?: "script" | "formal" | "casual";
     x?: number;
     y?: number;
   }
@@ -222,8 +223,13 @@ export async function addTextToPdf(
   const page = document.getPages()[targetIndex];
   if (!page) throw new Error("Selected page does not exist.");
 
+  const signatureFonts = {
+    script: StandardFonts.TimesRomanItalic,
+    formal: StandardFonts.Helvetica,
+    casual: StandardFonts.CourierOblique,
+  };
   const font = await document.embedFont(
-    signature ? StandardFonts.TimesRomanItalic : StandardFonts.Helvetica
+    signature ? signatureFonts[options?.signatureStyle ?? "script"] : StandardFonts.Helvetica
   );
   const size = options?.fontSize ?? (signature ? 24 : 14);
   const pageSize = page.getSize();
@@ -386,21 +392,31 @@ export async function optimizePdf(
   level: "extreme" | "recommended" | "low" = "recommended"
 ): Promise<PdfResult> {
   const source = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
-  // PDF-lib optimize repack with object stream compression
+
+  // pdf-lib can repack PDF objects, but it does not downsample embedded images.
+  // Be explicit about what each mode does instead of promising a percentage reduction.
+  if (level === "extreme") {
+    source.setTitle("");
+    source.setAuthor("");
+    source.setSubject("");
+    source.setKeywords([]);
+    source.setCreator("");
+    source.setProducer("");
+  }
+
   const bytes = await source.save({
-    useObjectStreams: true,
+    useObjectStreams: level !== "low",
     addDefaultPage: false,
-    updateFieldAppearances: level === "low",
   });
   return {
     bytes,
-    filename: outputName(file.name, "compressed"),
+    filename: outputName(file.name, "optimized"),
     pageCount: source.getPageCount(),
   };
 }
 
 export async function imageToPdf(files: File[]): Promise<PdfResult> {
-  if (!files.length) throw new Error("Choose at least one JPG or PNG image.");
+  if (!files.length) throw new Error("Choose at least one JPG, PNG or WebP image.");
   const output = await PDFDocument.create();
 
   for (const file of files) {
@@ -416,12 +432,32 @@ export async function imageToPdf(files: File[]): Promise<PdfResult> {
       lower.endsWith(".jpeg")
     ) {
       image = await output.embedJpg(bytes);
+    } else if (file.type === "image/webp" || lower.endsWith(".webp")) {
+      if (typeof createImageBitmap !== "function" || typeof document === "undefined") {
+        throw new Error("WebP conversion requires a browser with image decoding and canvas support.");
+      }
+      const bitmap = await createImageBitmap(file);
+      try {
+        if (bitmap.width * bitmap.height > 40_000_000) {
+          throw new Error(`${file.name} exceeds the 40-megapixel image limit.`);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Could not initialize the image conversion canvas.");
+        context.drawImage(bitmap, 0, 0);
+        const pngBlob = await new Promise<Blob>((resolve, reject) => {
+          canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Could not convert WebP image to PNG.")), "image/png");
+        });
+        image = await output.embedPng(await pngBlob.arrayBuffer());
+      } finally {
+        bitmap.close();
+      }
     } else {
-      // For webp or other formats, we can draw to an offscreen canvas and convert to PNG
-      throw new Error(`Format of ${file.name} is not directly supported. Use JPG or PNG.`);
+      throw new Error(`Format of ${file.name} is not supported. Use JPG, PNG or WebP.`);
     }
 
-    // Standard page layout: letter or scaled fit
     const page = output.addPage([image.width, image.height]);
     page.drawImage(image, { x: 0, y: 0, width: image.width, height: image.height });
   }

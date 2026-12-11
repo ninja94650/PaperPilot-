@@ -24,7 +24,6 @@ import {
 } from "@/lib/autosave";
 import { getPdfInfo } from "@/lib/pdf-tools";
 import { createClient } from "@/lib/supabase/client";
-import { CLOUD_DOCUMENTS_DISABLED_MESSAGE } from "@/lib/cloud-security";
 
 export default function Dashboard() {
   const [documents, setDocuments] = useState<WorkspaceDocument[]>([]);
@@ -37,7 +36,6 @@ export default function Dashboard() {
   const [autosaveTimestamp, setAutosaveTimestamp] = useState<number>(Date.now());
   const [autosaveStatus, setAutosaveStatus] = useState<string>("Ready");
   const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [isSavingCloud, setIsSavingCloud] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([
     {
       id: "initial-welcome",
@@ -51,6 +49,20 @@ export default function Dashboard() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const autosaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const activeBlobUrlsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const currentUrls = new Set(documents.map((doc) => doc.blobUrl).filter((url): url is string => Boolean(url)));
+    activeBlobUrlsRef.current.forEach((url) => {
+      if (!currentUrls.has(url)) URL.revokeObjectURL(url);
+    });
+    activeBlobUrlsRef.current = currentUrls;
+  }, [documents]);
+
+  useEffect(() => () => {
+    activeBlobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current);
+  }, []);
 
   // Check Supabase session on mount
   useEffect(() => {
@@ -121,6 +133,13 @@ export default function Dashboard() {
   // Handle file imports
   async function handleImportFiles(incoming: FileList | File[]) {
     const filesArray = Array.from(incoming);
+    if (filesArray.length === 1) {
+      const extension = filesArray[0].name.toLowerCase().split(".").pop();
+      if (extension === "doc" || extension === "ppt") {
+        alert("Legacy .doc and .ppt files are not supported. PaperPilot currently edits .docx and .pptx packages in their matching studios; it does not convert legacy Office formats to PDF.");
+        return;
+      }
+    }
     if (filesArray.length === 1) {
       const extension = filesArray[0].name.toLowerCase().split(".").pop();
       if (extension === "docx") { setPendingStudioFile(filesArray[0]); setCurrentView("word-studio"); }
@@ -250,19 +269,11 @@ export default function Dashboard() {
       setCurrentView("compressor");
     } else if (toolId === "convert-images") {
       setCurrentView("image-studio");
-    } else if (toolId === "word-to-pdf") {
-      setCurrentView("word-studio");
-    } else if (toolId === "ppt-to-pdf") {
-      setCurrentView("presentation-studio");
+    } else if (toolId === "word-to-pdf" || toolId === "ppt-to-pdf") {
+      alert("Office-to-PDF conversion is not available yet. Word Studio and Presentation Studio currently edit supported DOCX/PPTX packages; they do not convert files to PDF.");
     } else {
       handleOpenEditor(undefined, toolId);
     }
-  }
-
-  // Cloud save stays paused until server-side quarantine, scanning and clean promotion are live.
-  // Browser clients must never write directly to the clean bucket or mark an asset ready.
-  async function handleSaveToCloud(_targetFile?: File): Promise<void> {
-    alert(CLOUD_DOCUMENTS_DISABLED_MESSAGE);
   }
 
   const storageUsedBytes = documents.reduce((sum, d) => sum + d.size, 0);
@@ -331,8 +342,6 @@ export default function Dashboard() {
                 onToggleStar={handleToggleStar}
                 onSelectTool={handleSelectTool}
                 storageUsedBytes={storageUsedBytes}
-                isSavingCloud={isSavingCloud}
-                onSaveToCloud={() => handleSaveToCloud()}
                 userEmail={userEmail}
               />
             )}
@@ -353,7 +362,6 @@ export default function Dashboard() {
                     ...prev,
                   ]);
                 }}
-                onSaveToCloud={handleSaveToCloud}
               />
             )}
 
@@ -364,7 +372,7 @@ export default function Dashboard() {
                   setNotifications((prev) => [
                     {
                       id: crypto.randomUUID(),
-                      title: "PDF Compressed",
+                      title: "PDF Optimized",
                       message: `Optimized copy of ${file.name} saved to workspace.`,
                       timestamp: Date.now(),
                       read: false,
@@ -373,8 +381,7 @@ export default function Dashboard() {
                     ...prev,
                   ]);
                 }}
-                onSaveToCloud={handleSaveToCloud}
-              />
+                  />
             )}
 
             {(currentView === "all-documents" ||
@@ -413,7 +420,6 @@ export default function Dashboard() {
             onClose={() => setEditingDocId(null)}
             onUpdateDocument={handleUpdateDocument}
             autosaveStatus={autosaveStatus}
-            onSaveToCloud={handleSaveToCloud}
             initialTool={editorInitialTool}
           />
         )}
