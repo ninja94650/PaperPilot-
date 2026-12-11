@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, DragEvent } from "react";
+import React, { useState, useEffect, DragEvent } from "react";
 import {
   Combine,
   Plus,
@@ -31,6 +31,10 @@ export default function MergeStudio({ onMergeComplete, onSaveToCloud }: MergeStu
   const [mergedResult, setMergedResult] = useState<File | null>(null);
   const [mergedBlobUrl, setMergedBlobUrl] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+
+  useEffect(() => () => {
+    if (mergedBlobUrl) URL.revokeObjectURL(mergedBlobUrl);
+  }, [mergedBlobUrl]);
 
   async function addFiles(files: FileList | File[]) {
     const newItems: MergeFileItem[] = [];
