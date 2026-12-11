@@ -80,7 +80,7 @@ function saveDownload(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-export default function OfficeDocumentStudio({ kind, initialFile }: { kind: StudioKind; initialFile?: File }) {
+export default function OfficeDocumentStudio({ kind, initialFile, onExported }: { kind: StudioKind; initialFile?: File; onExported?: (file: File) => void }) {
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
