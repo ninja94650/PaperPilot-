@@ -441,3 +441,40 @@ These UI controls are a fail-safe mitigation only. They do **not** close the und
 - No dependency, asset, hosted resource, paid add-on, trial, database restore or deployment was initiated. No account-wide billing data is available, so account-wide ₹0 spend cannot be independently certified; no paid usage was intentionally initiated.
 - Vercel Hobby remains unsuitable as the approved commercial production host under the recorded restriction; deployment quota/headroom is not verified. No deployment was attempted.
 - **Next priority:** resolve the Supabase skill/integration guidance and verify the existing project/free-tier status without restoring or provisioning; in parallel, establish a genuinely free commercially eligible isolated worker option. Then design and test the migration that removes client write authority over trusted status/owner/storage fields, separates quarantine from clean storage, and adds tenant-scoped authorization tests before implementing upload-intent and scan promotion.
+
+
+## Studio editor repair checkpoint — 11 December 2026
+
+**Schedule of record:** Month 1 — Foundation remains active. This studio work does not advance the processing-engine milestone or waive Month 1 security/hosting exit gates.
+
+### Implementation in draft PR #13
+
+- Branch: `feat/studio-repair-picture-editor-ci-20261211`.
+- Exact code head: `b1f65be08cd218428a36b66b3aae694b812ceb26`.
+- PR #13 targets `chore/month1-ci-pdf-tests-20261127` (PR #9's CI branch); it remains draft and unmerged. PR #9 remains separately draft/unmerged.
+- **Picture Editor:** browser-local canvas editing for genuine PNG/JPEG/WebP files; signature validation; 25 MiB input and 40 MP decode/export limits; crop, resize, rotate, horizontal/vertical flip, brightness, contrast and saturation; PNG/JPEG/WebP export. Original file is not overwritten. Edited copy returns to workspace history.
+- **Word Studio:** browser-local DOCX paragraph text editing; edits `word/document.xml` and repacks the package while retaining other parts. Existing tables, images, styles, headers/footers and other untouched package parts remain in the archive. Editing a paragraph replaces its text using the first existing run's formatting, so mixed inline formatting inside an edited paragraph may be simplified. Legacy binary `.doc` is unsupported.
+- **Presentation Studio:** browser-local PPTX text-shape editing, slide reorder and slide deletion; repacks the presentation while retaining other package parts such as masters, themes, media, charts and notes. It is a text/slide-structure editor, not a pixel-perfect PowerPoint renderer. Legacy binary `.ppt` is unsupported.
+- Generic single-file imports and document-list opens route images, DOCX and PPTX into their matching studios. Exported copies return to local workspace history. The existing PDF editor and PDF processing modules remain independent and unchanged.
+- Adds `fflate@0.8.4` (MIT) for OOXML ZIP read/write and a preflight that bounds archive size, entry count, expanded size and compression ratio, and rejects encrypted, ZIP64 and traversal-path packages. Six archive-policy regression tests are included. The direct dependency licensing register and lockfile are updated.
+
+### Exact-head verification
+
+- GitHub Actions [run #397](https://github.com/ninja94650/PaperPilot-/actions/runs/48803824361) passed on exact head `b1f65be08cd218428a36b66b3aae694b812ceb26`.
+- `npm ci`: passed; npm audit: **0 vulnerabilities**.
+- Regression suite: **94/94 passed** (includes the six new Office ZIP preflight tests).
+- Direct dependency licence-register drift check: passed.
+- CycloneDX SBOM generation and validation: passed; audit/SBOM artifact uploaded.
+- TypeScript typecheck: passed.
+- Next.js production build: passed.
+- Vercel preview deployment `dpl_9rr2JwhxLt6qhp76A8giaYRzAXJC` is **READY** at https://paperpilot-biuatg7vo-ninja94650-5268.vercel.app for the exact code head. A GET of the root route returned HTTP 200. This verifies preview availability only; no browser interaction or Office round-trip is claimed.
+
+### Remaining acceptance gates
+
+- Manually exercise image open/edit/export/reopen in supported browsers, including crop/rotation/resize edge cases and mobile layout.
+- Open representative DOCX samples containing tables, images, headers/footers, multiple runs and mixed formatting; edit, export, reopen in Word/LibreOffice and compare.
+- Open representative PPTX samples containing multiple slides, masters, themes, images, charts, notes and mixed text; edit, reorder/delete, export, reopen in PowerPoint/LibreOffice and compare.
+- Verify unsaved-change behavior, accessibility and no cross-routing into the PDF editor.
+- Keep Issue #12 open and PR #13 draft until those manual acceptance checks are recorded. Only then consider universal-editor consolidation; do not change PDF editor architecture before that gate.
+
+No production deployment, merge, paid editor/API, new database, storage bucket or worker resource was initiated.

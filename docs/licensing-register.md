@@ -7,6 +7,7 @@ Only permissive direct dependency licences are accepted by this initial gate; tr
 |---|---|---:|---:|---|---|
 | Production | @supabase/ssr | 0.7.0 | 0.7.0 | MIT | [https://github.com/supabase/ssr](https://github.com/supabase/ssr) |
 | Production | @supabase/supabase-js | 2.89.0 | 2.89.0 | MIT | [https://github.com/supabase/supabase-js](https://github.com/supabase/supabase-js) |
+| Production | fflate | 0.8.4 | 0.8.4 | MIT | [https://github.com/101arrowz/fflate](https://github.com/101arrowz/fflate) |
 | Production | lucide-react | ^0.468.0 | 0.468.0 | ISC | [https://github.com/lucide-icons/lucide](https://github.com/lucide-icons/lucide) |
 | Production | next | 15.5.29 | 15.5.29 | MIT | [vercel/next.js](vercel/next.js) |
 | Production | pdf-lib | ^1.17.1 | 1.17.1 | MIT | [https://github.com/Hopding/pdf-lib](https://github.com/Hopding/pdf-lib) |
