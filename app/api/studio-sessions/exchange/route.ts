@@ -64,6 +64,14 @@ export async function POST(request: NextRequest) {
     if (codeError) throw codeError;
     if (!code) return NextResponse.json({ error: "Invalid, expired, or already used launch code." }, { status: 401, headers });
 
+    const { data: document, error: documentError } = await admin
+      .from("documents")
+      .select("id,name")
+      .eq("id", code.document_id)
+      .eq("owner_id", code.owner_id)
+      .maybeSingle();
+    if (documentError || !document) throw documentError || new Error("Document unavailable.");
+
     const token = createOpaqueSecret();
     const expiresAt = new Date(Date.now() + STUDIO_SESSION_TTL_SECONDS * 1000).toISOString();
     const { data: session, error: sessionError } = await admin
@@ -80,14 +88,6 @@ export async function POST(request: NextRequest) {
       .select("id")
       .single();
     if (sessionError) throw sessionError;
-
-    const { data: document, error: documentError } = await admin
-      .from("documents")
-      .select("id,name")
-      .eq("id", code.document_id)
-      .eq("owner_id", code.owner_id)
-      .maybeSingle();
-    if (documentError || !document) throw documentError || new Error("Document unavailable.");
 
     await admin.from("studio_audit_events").insert({
       owner_id: code.owner_id,
