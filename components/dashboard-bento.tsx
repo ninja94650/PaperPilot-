@@ -373,18 +373,14 @@ export default function DashboardBento({
           </div>
 
           <div className="storage-radial-section">
-            <div className="storage-radial-display">
-              <span className="storage-radial-num">{usagePercent}%</span>
-              <span className="storage-radial-label">USED</span>
-            </div>
             <div className="storage-stats-column">
               <div className="stat-line">
                 <span className="stat-label">Local usage</span>
                 <span className="stat-val">{storageUsedMB} MB</span>
               </div>
               <div className="stat-line">
-                <span className="stat-label">Free Allowance</span>
-                <span className="stat-val">{storageMaxMB} MB</span>
+                <span className="stat-label">Cloud sync</span>
+                <span className="stat-val">Unavailable</span>
               </div>
               <div className="stat-line">
                 <span className="stat-label">Active Documents</span>
@@ -392,22 +388,8 @@ export default function DashboardBento({
               </div>
             </div>
           </div>
-
-          <div className="storage-meter-bar">
-            <div className="storage-meter-fill" style={{ width: `${usagePercent}%` }} />
-          </div>
-
           <div className="storage-card-actions">
-            <span className="storage-note">
-              {userEmail ? "Synced to Supabase" : "Browser Local Cache"}
-            </span>
-            <button
-              type="button"
-              className="pro-upgrade-btn"
-              onClick={() => alert("PaperPilot Pro upgrades are opening soon!")}
-            >
-              Get Unlimited <Sparkles size={12} />
-            </button>
+            <span className="storage-note">Files remain in this browser session unless exported manually.</span>
           </div>
         </div>
 
