@@ -16,7 +16,7 @@ The main PaperPilot Next.js app is the authentication authority. The studio appl
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| POST | `/api/documents` | Authenticated initial upload into quarantine |
+| POST | `/api/documents` | Authenticated initial upload into quarantine |\n| DELETE | `/api/documents/:documentId` | Delete metadata, revoke bound sessions, and clean all revision objects |
 | POST | `/api/studio-sessions` | Authenticated main-app user issues a one-time launch code |
 | POST | `/api/studio-sessions/exchange` | Configured studio origin redeems the code for an opaque session token |
 | POST | `/api/studio-sessions/:sessionId/close` | Revoke one studio session |
