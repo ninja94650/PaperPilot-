@@ -17,9 +17,6 @@ The main PaperPilot Next.js app is the authentication authority. The studio appl
 | Method | Endpoint | Purpose |
 |---|---|---|
 | POST | `/api/documents` | Authenticated initial upload into quarantine |
-
-| Method | Endpoint | Purpose |
-|---|---|---|
 | POST | `/api/studio-sessions` | Authenticated main-app user issues a one-time launch code |
 | POST | `/api/studio-sessions/exchange` | Configured studio origin redeems the code for an opaque session token |
 | POST | `/api/studio-sessions/:sessionId/close` | Revoke one studio session |
@@ -46,7 +43,7 @@ The studio keeps `sessionToken` in memory only and sends it as `Authorization: B
 
 ### Initial upload
 
-`POST /api/documents` accepts raw file bytes with the authenticated main-app cookie, a MIME type, and `X-PaperPilot-Filename`. It creates a private document record in `processing` state and a revision in `documents-quarantine`. The scanner must approve this first revision before it can become the document current clean revision.
+`POST /api/documents` accepts raw file bytes with the authenticated main-app cookie, a MIME type, and `X-PaperPilot-Filename`. It creates a private document record in `processing` state and a revision in `documents-quarantine`. The scanner must approve this first revision before it can become the document's current clean revision.
 
 ## Read and save
 
