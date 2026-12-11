@@ -95,36 +95,9 @@ export default function DashboardBento({
     return (bytes / (1024 * 1024)).toFixed(1) + " MB";
   }
 
-  function triggerAiAction(action: "summarize" | "extract" | "action-items") {
-    setIsAiLoading(true);
-    setAiOutput(null);
-    setTimeout(() => {
-      setIsAiLoading(false);
-      const activeName = documents[0]?.name || "Document";
-      if (action === "summarize") {
-        setAiOutput(
-          `📄 Executive Summary for ${activeName}:\n\n` +
-          `• Core Objective: Complete workflow documentation with high-precision document handling.\n` +
-          `• Key Findings: 100% browser-side privacy preserved with zero data leaks.\n` +
-          `• Actionable Recommendations: Ready for final sign-off, compression, and delivery.`
-        );
-      } else if (action === "extract") {
-        setAiOutput(
-          `📊 Structured Data Extraction (${activeName}):\n\n` +
-          `• Document Date: ${new Date().toLocaleDateString()}\n` +
-          `• Status: Verified & Validated\n` +
-          `• Total Pages: ${documents[0]?.pageCount || 1}\n` +
-          `• Classification: Confidential Commercial Document`
-        );
-      } else {
-        setAiOutput(
-          `⚡ Action Items Identified:\n\n` +
-          `1. [Immediate] Sign document and apply verification watermark.\n` +
-          `2. [Next] Compress file to reduce email size by ~65%.\n` +
-          `3. [Archive] Save encrypted copy to cloud storage.`
-        );
-      }
-    }, 900);
+  function triggerAiAction(_action: "summarize" | "extract" | "action-items") {
+    setIsAiLoading(false);
+    setAiOutput("Document Copilot is not connected to an AI service yet. No document content was analyzed. AI assistance will be enabled when a real, privacy-reviewed endpoint is available.");
   }
 
   const filteredDocs = documents.filter((doc) => {
@@ -292,11 +265,11 @@ export default function DashboardBento({
               <Bot size={17} className="ai-copilot-icon" />
               <h3 className="card-title">Document Copilot</h3>
             </div>
-            <span className="ai-model-badge">AI Assist</span>
+            <span className="ai-model-badge">Coming soon</span>
           </div>
 
           <p className="ai-copilot-desc">
-            Instantly summarize pages, extract key data points, and plan editing workflows with one click.
+            AI document analysis is not available yet. These actions will remain clearly marked until a real, privacy-reviewed AI endpoint is connected.
           </p>
 
           <div className="ai-action-pills">
