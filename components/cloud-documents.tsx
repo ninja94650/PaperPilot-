@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Download, Trash2, FileText, LoaderCircle, Check, AlertCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { CLOUD_DOCUMENTS_DISABLED_MESSAGE, CLOUD_DOCUMENTS_ENABLED } from "@/lib/cloud-security";
@@ -16,6 +17,7 @@ type DocumentRow = {
 };
 
 export default function CloudDocuments({ documents }: { documents: DocumentRow[] }) {
+  const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState("");
 
@@ -29,11 +31,18 @@ export default function CloudDocuments({ documents }: { documents: DocumentRow[]
     setMessage("");
     try {
       const supabase = createClient();
-      const { error: storageError } = await supabase.storage.from("documents").remove([path]);
-      if (storageError) throw storageError;
+      // Delete the row first. If Storage cleanup subsequently fails, the result is
+      // an orphaned object that can be reconciled, not a live row with a missing file.
       const { error: rowError } = await supabase.from("documents").delete().eq("id", id);
       if (rowError) throw rowError;
-      window.location.reload();
+      const { error: storageError } = await supabase.storage.from("documents").remove([path]);
+      if (storageError) {
+        setMessage("Document record deleted, but its stored object could not be removed. It needs storage cleanup.");
+        router.refresh();
+        return;
+      }
+      setMessage("Document deleted.");
+      router.refresh();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Delete failed.");
     } finally {
