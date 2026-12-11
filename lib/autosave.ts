@@ -22,17 +22,40 @@ function openDB(): Promise<IDBDatabase> {
   });
 }
 
-// Store a file buffer in IndexedDB
+// Only rewrite a blob when its file identity has changed.
 async function storeBlob(id: string, file: File): Promise<void> {
   try {
     const db = await openDB();
+    const existing = await new Promise<{ name: string; type: string; size?: number; lastModified: number } | undefined>((resolve, reject) => {
+      const tx = db.transaction("blobs", "readonly");
+      const request = tx.objectStore("blobs").get(id);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+      tx.onabort = () => reject(tx.error);
+    });
+
+    if (
+      existing &&
+      existing.name === file.name &&
+      existing.type === file.type &&
+      existing.size === file.size &&
+      existing.lastModified === file.lastModified
+    ) return;
+
     const buffer = await file.arrayBuffer();
-    return new Promise((resolve, reject) => {
+    await new Promise<void>((resolve, reject) => {
       const tx = db.transaction("blobs", "readwrite");
-      const store = tx.objectStore("blobs");
-      const req = store.put({ id, name: file.name, type: file.type, buffer, lastModified: file.lastModified });
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
+      tx.objectStore("blobs").put({
+        id,
+        name: file.name,
+        type: file.type,
+        size: file.size,
+        buffer,
+        lastModified: file.lastModified
+      });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error("IndexedDB blob write aborted."));
     });
   } catch (err) {
     console.warn("Could not save blob to IndexedDB:", err);
@@ -61,22 +84,26 @@ async function retrieveBlob(id: string): Promise<File | null> {
   }
 }
 
-// Delete blobs not in the active set
+// Delete stale blobs and wait for the transaction to finish before saving metadata.
 async function pruneBlobs(activeIds: Set<string>): Promise<void> {
   try {
     const db = await openDB();
-    const tx = db.transaction("blobs", "readwrite");
-    const store = tx.objectStore("blobs");
-    const cursorReq = store.openCursor();
-    cursorReq.onsuccess = (e) => {
-      const cursor = (e.target as IDBRequest<IDBCursorWithValue>).result;
-      if (cursor) {
-        if (!activeIds.has(cursor.key as string)) {
-          cursor.delete();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("blobs", "readwrite");
+      const store = tx.objectStore("blobs");
+      const cursorReq = store.openCursor();
+      cursorReq.onsuccess = () => {
+        const cursor = cursorReq.result;
+        if (cursor) {
+          if (!activeIds.has(cursor.key as string)) cursor.delete();
+          cursor.continue();
         }
-        cursor.continue();
-      }
-    };
+      };
+      cursorReq.onerror = () => reject(cursorReq.error);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error("IndexedDB prune aborted."));
+    });
   } catch (err) {
     console.warn("Could not prune IndexedDB blobs:", err);
   }
@@ -193,8 +220,13 @@ export async function clearAutosaveSession(): Promise<void> {
   try {
     localStorage.removeItem(METADATA_KEY);
     const db = await openDB();
-    const tx = db.transaction("blobs", "readwrite");
-    tx.objectStore("blobs").clear();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("blobs", "readwrite");
+      tx.objectStore("blobs").clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error("IndexedDB clear aborted."));
+    });
   } catch (err) {
     console.warn("Could not clear autosave session:", err);
   }
