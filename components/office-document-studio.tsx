@@ -231,7 +231,9 @@ export default function OfficeDocumentStudio({ kind, initialFile, onExported }: 
       const base = file.name.replace(/\.(docx|pptx)$/i, "");
       const outputBuffer = new ArrayBuffer(zipped.byteLength);
       new Uint8Array(outputBuffer).set(zipped);
-      saveDownload(new Blob([outputBuffer], { type: mime }), base + "-edited" + extension);
+      const editedFile = new File([outputBuffer], base + "-edited" + extension, { type: mime, lastModified: Date.now() });
+      saveDownload(editedFile, editedFile.name);
+      onExported?.(editedFile);
       setDirty(false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not export this Office document.");
