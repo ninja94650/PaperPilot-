@@ -73,6 +73,10 @@ export function sha256(value: string | Uint8Array): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
+export function sha256Base64Url(value: string): string {
+  return createHash("sha256").update(value).digest("base64url");
+}
+
 export function createOpaqueSecret(bytes = 32): string {
   return randomBytes(bytes).toString("base64url");
 }
