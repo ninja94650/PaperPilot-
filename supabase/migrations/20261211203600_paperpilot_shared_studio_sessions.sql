@@ -18,6 +18,9 @@ create table if not exists public.document_revisions (
     check (status in ('legacy_unverified','quarantined','clean','rejected','failed')),
   created_at timestamptz not null default now(),
   scanned_at timestamptz,
+  scan_started_at timestamptz,
+  scan_attempts integer not null default 0 check (scan_attempts >= 0),
+  scan_last_error text,
   unique (document_id, revision_number),
   unique (storage_bucket, storage_path)
 );
@@ -100,6 +103,73 @@ create index if not exists document_revisions_owner_document_idx
 create index if not exists document_revisions_scan_queue_idx
   on public.document_revisions(status, created_at)
   where status = 'quarantined';
+
+-- Atomically lease one quarantine object to a scanner worker. The lease is
+-- recoverable after ten minutes if a worker crashes; no public role can claim.
+create or replace function public.claim_document_revision_for_scan()
+returns table (
+  id uuid,
+  owner_id uuid,
+  document_id uuid,
+  storage_bucket text,
+  storage_path text,
+  mime_type text,
+  size_bytes bigint,
+  sha256 text,
+  scan_attempts integer
+)
+language plpgsql
+security invoker
+set search_path = public
+as $
+begin
+  if current_user <> 'service_role' then
+    raise exception 'scanner_worker_only' using errcode = '42501';
+  end if;
+
+  update public.document_revisions r
+  set status = 'failed',
+      scanned_at = now(),
+      scan_last_error = coalesce(r.scan_last_error, 'Scanner retry limit reached.')
+  where r.status = 'quarantined'
+    and r.scan_attempts >= 5
+    and r.scan_started_at < now() - interval '10 minutes';
+
+  update public.documents d
+  set status = 'failed'
+  where d.current_revision_id is null
+    and d.status = 'processing'
+    and exists (
+      select 1 from public.document_revisions r
+      where r.document_id = d.id and r.status = 'failed'
+    );
+
+  return query
+  with candidate as (
+    select r.id
+    from public.document_revisions r
+    where r.status = 'quarantined'
+      and r.scan_attempts < 5
+      and (r.scan_started_at is null or r.scan_started_at < now() - interval '10 minutes')
+    order by r.created_at
+    for update skip locked
+    limit 1
+  ), claimed as (
+    update public.document_revisions r
+    set scan_started_at = now(),
+        scan_attempts = r.scan_attempts + 1
+    from candidate c
+    where r.id = c.id
+    returning r.*
+  )
+  select c.id, c.owner_id, c.document_id, c.storage_bucket,
+         c.storage_path, c.mime_type, c.size_bytes, c.sha256, c.scan_attempts
+  from claimed c;
+end;
+$;
+
+revoke all on function public.claim_document_revision_for_scan() from public, anon, authenticated;
+grant execute on function public.claim_document_revision_for_scan() to service_role;
 
 create table if not exists public.studio_launch_codes (
   id uuid primary key default gen_random_uuid(),
