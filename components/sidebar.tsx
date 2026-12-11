@@ -179,7 +179,7 @@ export default function Sidebar({
             </span>
           </div>
           <div className="storage-card-footer">
-            <span className="storage-tier-badge">Browser session</span>
+            <span className="storage-tier-badge">Local browser storage</span>
           </div>
         </div>
       )}
