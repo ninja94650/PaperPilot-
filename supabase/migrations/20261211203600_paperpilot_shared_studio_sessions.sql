@@ -66,6 +66,7 @@ create index if not exists document_revisions_scan_queue_idx
 create table if not exists public.studio_launch_codes (
   id uuid primary key default gen_random_uuid(),
   code_hash text not null unique check (length(code_hash) = 64),
+  code_challenge text not null check (length(code_challenge) = 43),
   owner_id uuid not null references auth.users(id) on delete cascade,
   document_id uuid not null references public.documents(id) on delete cascade,
   revision_id uuid not null references public.document_revisions(id) on delete cascade,
