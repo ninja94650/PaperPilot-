@@ -39,7 +39,9 @@ export default async function AccountPage() {
         .update({ revoked_at: new Date().toISOString() })
         .eq("owner_id", user.id)
         .is("revoked_at", null);
-      if (error) throw new Error("PaperPilot could not revoke your active studio sessions. Please retry signing out.");
+      if (error && error.code !== "PGRST205" && error.code !== "42P01") {
+        throw new Error("PaperPilot could not revoke your active studio sessions. Please retry signing out.");
+      }
     }
     await client.auth.signOut();
     redirect("/");
