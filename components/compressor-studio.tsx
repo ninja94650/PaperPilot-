@@ -69,7 +69,7 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
   }
 
   const reductionRatio = selectedFile && resultFile
-    ? Math.max(0, Math.round(((selectedFile.size - resultFile.size) / selectedFile.size) * 100))
+    ? Math.round(((selectedFile.size - resultFile.size) / selectedFile.size) * 100)
     : 0;
 
   return (
@@ -208,7 +208,7 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
                 <span className="metric-value-green">{formatBytes(resultFile.size)}</span>
               </div>
               <div className="result-badge-pill">
-                <Check size={14} /> Saved {reductionRatio}%
+                <Check size={14} /> {reductionRatio > 0 ? `Smaller by ${reductionRatio}%` : reductionRatio < 0 ? `Larger by ${Math.abs(reductionRatio)}%` : "No size change"}
               </div>
             </div>
 
@@ -218,7 +218,7 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
                 download={resultFile.name}
                 className="result-download-btn"
               >
-                <Download size={14} /> Download Compressed PDF
+                <Download size={14} /> Download Optimized PDF
               </a>
               {onSaveToCloud && (
                 <button
