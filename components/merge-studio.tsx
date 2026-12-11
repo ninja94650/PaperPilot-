@@ -9,13 +9,11 @@ import {
   Trash2,
   FileStack,
   Download,
-  CloudUpload,
   Check,
   RotateCw,
   LoaderCircle,
   FileText,
   Layers,
-  Sparkles
 } from "lucide-react";
 import { MergeFileItem } from "@/lib/types";
 import { mergePdfs, getPdfInfo } from "@/lib/pdf-tools";
