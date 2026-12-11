@@ -168,6 +168,9 @@ test("scanner callback is fail-closed and uses atomic expected-parent promotion"
   assert.match(migration, /code_challenge text not null/);
   assert.match(migration, /default 'legacy_unverified'/);
   assert.match(migration, /documents-quarantine/);
+  assert.match(migration, /guard_document_revision_fields/);
+  assert.match(migration, /documents_storage_insert_own/);
+  assert.match(migration, /drop policy if exists documents_storage_insert_own/);
 });
 
 test("document deletion cascades studio access and cleans every revision bucket", async () => {
