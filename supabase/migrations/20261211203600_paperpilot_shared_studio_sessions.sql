@@ -65,7 +65,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = public
-as $
+as $$
 begin
   if coalesce(auth.role(), 'anon') <> 'service_role' then
     if new.current_revision_id is distinct from old.current_revision_id
@@ -79,7 +79,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists documents_revision_fields_guard on public.documents;
 create trigger documents_revision_fields_guard
