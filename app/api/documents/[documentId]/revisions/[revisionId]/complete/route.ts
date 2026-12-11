@@ -31,7 +31,7 @@ export async function POST(request: NextRequest, context: Context) {
   try {
     const admin = createAdminClient();
     const { data: revision, error: revisionError } = await admin
-      .from("document_revisions")
+      .from("studio_document_revisions")
       .select("id,owner_id,document_id,parent_revision_id,storage_bucket,storage_path,mime_type,size_bytes,status")
       .eq("id", revisionId)
       .eq("document_id", documentId)
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest, context: Context) {
     }
 
     if (body.verdict === "rejected") {
-      const { error: updateError } = await admin.from("document_revisions")
+      const { error: updateError } = await admin.from("studio_document_revisions")
         .update({ status: "rejected", scanned_at: new Date().toISOString() })
         .eq("id", revisionId)
         .eq("status", "quarantined");
