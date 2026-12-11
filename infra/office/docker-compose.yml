@@ -1,0 +1,36 @@
+services:
+  collabora:
+    image: collabora/code:24.04.13.2.1
+    container_name: paperpilot-collabora
+    restart: unless-stopped
+    environment:
+      # Set the exact public PaperPilot WOPI host, without protocol or path.
+      domain: ${WOPI_HOST_REGEX:?Set WOPI_HOST_REGEX in .env}
+      aliasgroup1: ${WOPI_ALIAS_GROUP:?Set WOPI_ALIAS_GROUP in .env}
+      username: ${COLLABORA_ADMIN_USER:?Set COLLABORA_ADMIN_USER in .env}
+      password: ${COLLABORA_ADMIN_PASSWORD:?Set COLLABORA_ADMIN_PASSWORD in .env}
+      extra_params: --o:ssl.enable=false --o:ssl.termination=true --o:welcome.enable=false
+      dictionaries: en_US
+    expose:
+      - "9980"
+    cap_add:
+      - MKNOD
+    security_opt:
+      - no-new-privileges:true
+    read_only: false
+    tmpfs:
+      - /tmp:size=512m
+    mem_limit: 5g
+    cpus: 2.0
+    pids_limit: 512
+    networks:
+      - office-internal
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9980/hosting/discovery >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+networks:
+  office-internal:
+    driver: bridge
