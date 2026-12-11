@@ -52,7 +52,6 @@ interface DocumentEditorProps {
   onClose: () => void;
   onUpdateDocument: (docId: string, nextFile: File, nextBlobUrl: string) => void;
   autosaveStatus?: string;
-  onSaveToCloud?: (file: File) => Promise<void>;
   initialTool?: ToolId;
 }
 
@@ -61,7 +60,6 @@ export default function DocumentEditor({
   onClose,
   onUpdateDocument,
   autosaveStatus,
-  onSaveToCloud,
   initialTool,
 }: DocumentEditorProps) {
   const [doc, setDoc] = useState<WorkspaceDocument>(initialDoc);
@@ -550,17 +548,7 @@ export default function DocumentEditor({
           </div>
 
           <div className="editor-right-actions">
-            {onSaveToCloud && doc.file && (
-              <button
-                type="button"
-                className="editor-cloud-save-btn"
-                onClick={() => onSaveToCloud(doc.file!)}
-                disabled={isBusy}
-              >
-                <CloudUpload size={14} />
-                <span>Cloud</span>
-              </button>
-            )}
+
             <button
               type="button"
               className="editor-download-btn"
