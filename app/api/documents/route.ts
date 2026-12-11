@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
       throw uploadError;
     }
 
-    const { error: revisionError } = await admin.from("document_revisions").insert({
+    const { error: revisionError } = await admin.from("studio_document_revisions").insert({
       id: revisionId,
       document_id: documentId,
       owner_id: user.id,
