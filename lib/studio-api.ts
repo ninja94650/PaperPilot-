@@ -14,11 +14,11 @@ const STUDIO_ENV: Record<StudioName, string[]> = {
   presentation: ["PAPERPILOT_PRESENTATION_STUDIO_ORIGIN", "NEXT_PUBLIC_PRESENTATION_STUDIO_URL"],
 };
 
-const STUDIO_FILE_TYPES: Record<StudioName, { mime: string; extensions: string[] }> = {
-  pdf: { mime: "application/pdf", extensions: [".pdf"] },
-  picture: { mime: "image/jpeg", extensions: [".jpg", ".jpeg"] },
-  word: { mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", extensions: [".docx"] },
-  presentation: { mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation", extensions: [".pptx"] },
+const STUDIO_FILE_TYPES: Record<StudioName, { mimes: string[]; extensions: string[] }> = {
+  pdf: { mimes: ["application/pdf"], extensions: [".pdf"] },
+  picture: { mimes: ["image/jpeg", "image/png", "image/webp"], extensions: [".jpg", ".jpeg", ".png", ".webp"] },
+  word: { mimes: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"], extensions: [".docx"] },
+  presentation: { mimes: ["application/vnd.openxmlformats-officedocument.presentationml.presentation"], extensions: [".pptx"] },
 };
 
 export function isStudioName(value: unknown): value is StudioName {
@@ -39,6 +39,10 @@ export function resolveStudioOrigin(studio: StudioName): string | null {
     }
   }
   return null;
+}
+
+export function studioSupportsMime(studio: StudioName, mimeType: string): boolean {
+  return STUDIO_FILE_TYPES[studio].mimes.includes(mimeType.split(";")[0].trim().toLowerCase());
 }
 
 export function studioForOrigin(origin: string | null): StudioName | null {
@@ -96,10 +100,16 @@ export function validateStudioFile(
   const rule = STUDIO_FILE_TYPES[studio];
   const lower = filename.toLowerCase();
   if (!rule.extensions.some((extension) => lower.endsWith(extension))) return "The file extension is not supported by this studio.";
-  if (contentType.split(";")[0].trim().toLowerCase() !== rule.mime) return "The declared file type does not match this studio.";
+  const mime = contentType.split(";")[0].trim().toLowerCase();
+  if (!rule.mimes.includes(mime)) return "The declared file type does not match this studio.";
   if (bytes.byteLength === 0 || bytes.byteLength > MAX_STUDIO_FILE_BYTES) return "The file must be between 1 byte and 20 MB.";
   if (studio === "pdf" && Buffer.from(bytes.subarray(0, 5)).toString("ascii") !== "%PDF-") return "The file does not have a valid PDF signature.";
-  if (studio === "picture" && !(bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)) return "The file does not have a valid JPEG signature.";
+  if (studio === "picture") {
+    const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    const isPng = bytes.length >= 8 && bytes[0] === 0x89 && Buffer.from(bytes.subarray(1, 4)).toString("ascii") === "PNG";
+    const isWebp = bytes.length >= 12 && Buffer.from(bytes.subarray(0, 4)).toString("ascii") === "RIFF" && Buffer.from(bytes.subarray(8, 12)).toString("ascii") === "WEBP";
+    if (!(isJpeg || isPng || isWebp)) return "The image does not have a valid JPEG, PNG or WebP signature.";
+  }
   if ((studio === "word" || studio === "presentation") && !(bytes[0] === 0x50 && bytes[1] === 0x4b)) return "The Office package is not a valid ZIP-based DOCX/PPTX file.";
   return null;
 }
