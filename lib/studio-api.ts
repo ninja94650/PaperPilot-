@@ -92,7 +92,7 @@ export function bearerToken(request: Request): string | null {
 export function sanitizeFilename(value: string | null): string {
   const fallback = "document";
   if (!value) return fallback;
-  const clean = value.normalize("NFKC").replace(/[\\/\\u0000-\\u001f\\u007f]/g, "_").replace(/^\\.+/, "").trim();
+  const clean = value.normalize("NFKC").replace(/[\\/]/g, "_").replace(/[\x00-\x1f\x7f]/g, "_").replace(/^\.+/, "").trim();
   return clean.slice(0, 120) || fallback;
 }
 
