@@ -38,7 +38,7 @@ export default function OfficeStudios({
   const [copiedLink, setCopiedLink] = useState(false);
 
 
-  if (view === "image-studio") return <PictureEditor />;
+  if (view === "image-studio") return <PictureEditor initialFile={initialFile} onExported={(file) => onImportFiles([file])} />;
 
   if (view === "word-studio") return <OfficeDocumentStudio kind="word" initialFile={initialFile} onExported={(file) => onImportFiles([file])} />;
 
