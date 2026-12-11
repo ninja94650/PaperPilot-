@@ -110,6 +110,9 @@ test("session routes atomically consume one-time codes and store only capability
   const auth = await readFile(new URL("../lib/studio-session-auth.ts", import.meta.url), "utf8");
   assert.match(create, /auth\.auth\.getUser\(\)/);
   assert.match(create, /code_hash: sha256\(launchCode\)/);
+  assert.match(create, /code_challenge: body\.codeChallenge/);
+  assert.match(exchange, /sha256Base64Url\(body\.verifier\)/);
+  assert.match(exchange, /safeEqual/);
   assert.match(exchange, /\.update\(\{ consumed_at: now \}\)/);
   assert.match(exchange, /\.is\("consumed_at", null\)/);
   assert.match(exchange, /\.gt\("expires_at", now\)/);
@@ -118,6 +121,15 @@ test("session routes atomically consume one-time codes and store only capability
   assert.match(auth, /\.eq\("token_hash", sha256\(token\)\)/);
   assert.match(auth, /\.is\("revoked_at", null\)/);
   assert.match(auth, /\.gt\("expires_at"/);
+  const mainClient = await readFile(new URL("../components/cloud-documents.tsx", import.meta.url), "utf8");
+  const pdfClient = await readFile(new URL("../apps/pdf-editor/src/App.tsx", import.meta.url), "utf8");
+  const pictureClient = await readFile(new URL("../apps/picture-editor/src/main.tsx", import.meta.url), "utf8");
+  assert.match(mainClient, /PAPERPILOT_STUDIO_READY/);
+  assert.match(mainClient, /PAPERPILOT_STUDIO_LAUNCH/);
+  assert.match(pdfClient, /codeChallenge: base64Url\(digest\)/);
+  assert.match(pdfClient, /sessionToken/);
+  assert.match(pictureClient, /codeChallenge: base64Url\(digest\)/);
+  assert.match(pictureClient, /Submit revision for scan/);
   assert.doesNotMatch(exchange, /console\.(log|info|debug)\(.*(token|code)/i);
 });
 
