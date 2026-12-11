@@ -22,7 +22,7 @@ export async function GET(request: NextRequest, context: Context) {
   if ("error" in auth) return NextResponse.json({ error: auth.error }, { status: auth.status, headers });
 
   const { data: revision, error: revisionError } = await auth.admin
-    .from("document_revisions")
+    .from("studio_document_revisions")
     .select("storage_bucket,storage_path,mime_type,size_bytes,status")
     .eq("id", auth.session.revision_id)
     .eq("document_id", documentId)
