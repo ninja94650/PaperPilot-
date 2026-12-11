@@ -117,8 +117,10 @@ export function validateStudioFile(
     const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
     const isPng = bytes.length >= 8 && bytes[0] === 0x89 && Buffer.from(bytes.subarray(1, 4)).toString("ascii") === "PNG";
     const isWebp = bytes.length >= 12 && Buffer.from(bytes.subarray(0, 4)).toString("ascii") === "RIFF" && Buffer.from(bytes.subarray(8, 12)).toString("ascii") === "WEBP";
-    if (!(isJpeg || isPng || isWebp)) return "The image does not have a valid JPEG, PNG or WebP signature.";
+    if ((mime === "image/jpeg" && !isJpeg) || (mime === "image/png" && !isPng) || (mime === "image/webp" && !isWebp)) {
+      return "The image signature does not match its declared MIME type.";
+    }
   }
-  if ((studio === "word" || studio === "presentation") && !(bytes[0] === 0x50 && bytes[1] === 0x4b)) return "The Office package is not a valid ZIP-based DOCX/PPTX file.";
+  if ((studio === "word" || studio === "presentation") && !(bytes[0] === 0x50 && bytes[1] === 0x4b)) return "The Office package does not have a valid ZIP signature for a DOCX/PPTX file.";
   return null;
 }
