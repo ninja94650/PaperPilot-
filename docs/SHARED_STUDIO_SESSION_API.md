@@ -9,7 +9,7 @@ The main PaperPilot Next.js app is the authentication authority. The studio appl
 - A redeemed studio token is random, stored only as a hash, bound to one user, one studio origin, one document, and one immutable revision.
 - Studio tokens expire after 15 minutes and can be closed individually or revoked for the signed-in user.
 - Browser CORS is restricted to the exact configured studio origins. It is not treated as authentication; every route independently checks the bearer token and database binding.
-- Revision uploads enter a private quarantine bucket. They never replace the current document until a trusted scanner calls the completion endpoint and the database atomically checks the parent revision.
+- Revision uploads enter a private `documents-quarantine` bucket. Studio revision metadata lives in `studio_document_revisions`, deliberately separate from the existing processing-pipeline `document_revisions` table. They never replace the current document until a trusted scanner calls the completion endpoint and the database atomically checks the parent revision.
 - Existing Storage objects are migrated as `legacy_unverified`. They cannot be launched until a trusted scanner has approved them. This intentionally fails closed rather than assuming older uploads were scanned.
 
 ## Endpoints
@@ -68,10 +68,31 @@ On the PDF and Picture Studio Vercel projects, configure:
 
 The Word and Presentation studio environment values are not sufficient to make those studios operational; they still require the separate WOPI host and Office engine.
 
+## Scanner worker
+
+A self-hostable ClamAV worker is provided in `services/malware-scanner/`. It
+claims work through the service-role-only `claim_document_revision_for_scan()`
+lease function, verifies size and SHA-256, scans with ClamAV INSTREAM, and
+submits only clean/rejected verdicts to the callback. See
+`services/malware-scanner/README.md` for setup. The Docker worker runs on a
+machine you already own; when it is offline, uploads remain quarantined. A
+continuously available hosted scanner needs always-on compute and is not
+assumed to be free.
+
+## Live schema compatibility
+
+The live project already contains a processing-pipeline table named
+`public.document_revisions` with a different schema, plus separate
+`editor_revisions` and `editor_revision_scan_jobs` tables. The studio API
+therefore uses `public.studio_document_revisions`; it does not alter or
+repurpose the existing processing revision table. The live project was
+inspected before migration, and the shared migration must be applied only
+after this compatibility change is reviewed and CI passes.
+
 ## Deliberate limitations
 
 - This API does not pretend that CORS or hidden links make static Vercel studio pages private. Static HTML remains publicly addressable; document content and editing capabilities are server-authorized.
-- The scanner itself is not included in this change. No candidate can be marked clean without the separate trusted scanner and shared secret. Its callback is `POST /api/documents/:documentId/revisions/:revisionId/complete` with `X-PaperPilot-Scanner-Secret` and `{ "verdict": "clean" | "rejected" }`; the route remains disabled until the secret is configured.
+- No scanner is automatically deployed by Vercel. The ClamAV worker must be run and configured separately, and the same `PAPERPILOT_SCAN_WEBHOOK_SECRET` must be set on the PaperPilot server and worker. Until then, candidates remain quarantined.
 - Word and Presentation remain fail-closed until the WOPI host and Office engine are configured. Their current frontend expects a WOPI launch response, not this generic studio session response.
 - The API does not enable the existing cloud upload UI or sign download links.
-- The Supabase project must be active and the migration applied before any endpoint can operate. The project currently reports INACTIVE, so no live schema change or remote API verification was performed.
+- The Supabase project is now `ACTIVE_HEALTHY`. Its live schema and migration history were inspected. The migration has not yet been applied; it must pass CI and a final compatibility review first.
