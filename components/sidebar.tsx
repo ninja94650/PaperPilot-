@@ -21,7 +21,8 @@ import {
   LogOut,
   User,
   ShieldCheck,
-  Settings
+  Settings,
+  ExternalLink
 } from "lucide-react";
 import { StudioView } from "@/lib/types";
 
@@ -69,6 +70,12 @@ export default function Sidebar({
     { id: "shared", label: "Shared Documents", icon: Users },
   ];
 
+  const standaloneStudios = [
+    { label: "PDF Editor", href: process.env.NEXT_PUBLIC_PDF_EDITOR_URL, icon: FileStack },
+    { label: "Picture Editor", href: process.env.NEXT_PUBLIC_PICTURE_EDITOR_URL, icon: ImageIcon },
+    { label: "Word Studio", href: process.env.NEXT_PUBLIC_WORD_STUDIO_URL, icon: FileText },
+    { label: "Presentation Studio", href: process.env.NEXT_PUBLIC_PRESENTATION_STUDIO_URL, icon: Presentation },
+  ];
   const storageUsedMB = (storageUsedBytes / (1024 * 1024)).toFixed(1);
   const storageMaxMB = (storageMaxBytes / (1024 * 1024)).toFixed(0);
   const usagePercent = Math.min(100, Math.round((storageUsedBytes / storageMaxBytes) * 100));
@@ -134,6 +141,29 @@ export default function Sidebar({
                     </>
                   )}
                 </button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="sidebar-section-title">
+          {!collapsed && <span>STANDALONE STUDIOS</span>}
+        </div>
+        <ul className="sidebar-list">
+          {standaloneStudios.map((studio) => {
+            const Icon = studio.icon;
+            return (
+              <li key={studio.label}>
+                {studio.href ? (
+                  <a href={studio.href} className="sidebar-nav-item" title={studio.label}>
+                    <span className="nav-icon-wrap"><Icon size={18} /></span>
+                    {!collapsed && <><span className="nav-item-label">{studio.label}</span><ExternalLink size={12} /></>}
+                  </a>
+                ) : (
+                  <span className="sidebar-nav-item" aria-disabled="true" title={studio.label + " deployment URL not configured"}>
+                    <span className="nav-icon-wrap"><Icon size={18} /></span>
+                    {!collapsed && <><span className="nav-item-label">{studio.label}</span><span className="nav-item-badge badge-text">Setup</span></>}
+                  </span>
+                )}
               </li>
             );
           })}
