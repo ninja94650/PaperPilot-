@@ -47,6 +47,13 @@ export async function POST(request: NextRequest, context: Context) {
         .eq("status", "quarantined");
       if (updateError) throw updateError;
       await admin.storage.from("documents-quarantine").remove([revision.storage_path]);
+      if (revision.parent_revision_id === null) {
+        await admin.from("documents")
+          .update({ status: "failed" })
+          .eq("id", documentId)
+          .eq("owner_id", revision.owner_id)
+          .is("current_revision_id", null);
+      }
       await admin.from("studio_audit_events").insert({
         owner_id: revision.owner_id,
         document_id: documentId,
