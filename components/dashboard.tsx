@@ -383,7 +383,7 @@ export default function Dashboard() {
                   setNotifications((prev) => [
                     {
                       id: crypto.randomUUID(),
-                      title: "PDF Compressed",
+                      title: "PDF Optimized",
                       message: `Optimized copy of ${file.name} saved to workspace.`,
                       timestamp: Date.now(),
                       read: false,
