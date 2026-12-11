@@ -19,7 +19,7 @@ import {
   Copy
 } from "lucide-react";
 import { StudioView, WorkspaceDocument } from "@/lib/types";
-import { imageToPdf } from "@/lib/pdf-tools";
+import PictureEditor from "./picture-editor";
 
 interface StudioProps {
   view: StudioView;
@@ -43,105 +43,8 @@ export default function OfficeStudios({
   const [isConverting, setIsConverting] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  async function handleConvertImages() {
-    if (!imageFiles.length || isConverting) return;
-    setIsConverting(true);
-    try {
-      const res = await imageToPdf(imageFiles);
-      const buffer = new ArrayBuffer(res.bytes.byteLength);
-      new Uint8Array(buffer).set(res.bytes);
-      const file = new File([buffer], res.filename, { type: "application/pdf" });
-      const url = URL.createObjectURL(file);
-      setConvertedPdf({ name: file.name, url });
-      onImportFiles([file]);
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "Conversion failed");
-    } finally {
-      setIsConverting(false);
-    }
-  }
 
-  if (view === "image-studio") {
-    return (
-      <div className="studio-container">
-        <div className="studio-header-row">
-          <div>
-            <h2 className="studio-title">Image Studio & Multi-Photo PDF</h2>
-            <p className="studio-sub">
-              Convert JPG, PNG, and WebP images into standardized high-resolution PDF documents.
-            </p>
-          </div>
-          <span className="privacy-pill">
-            <ShieldCheck size={14} /> Local Rendering
-          </span>
-        </div>
-
-        <div className="image-studio-box">
-          <div className="image-dropzone">
-            <input
-              type="file"
-              id="image-file-input"
-              className="sr-only"
-              multiple
-              accept="image/png,image/jpeg,image/webp"
-              onChange={(e) => {
-                if (e.target.files) {
-                  setImageFiles(Array.from(e.target.files));
-                  setConvertedPdf(null);
-                }
-              }}
-            />
-            <ImageIcon size={38} className="image-drop-icon" />
-            <h3>Select or drop images to bundle</h3>
-            <p>
-              or <label htmlFor="image-file-input" className="link-text">browse files</label> from device
-            </p>
-          </div>
-
-          {imageFiles.length > 0 && (
-            <div className="image-selection-grid">
-              <div className="image-grid-header">
-                <b>{imageFiles.length} image{imageFiles.length > 1 ? "s" : ""} selected</b>
-                <button
-                  type="button"
-                  onClick={handleConvertImages}
-                  disabled={isConverting}
-                  className="image-convert-btn"
-                >
-                  <Sparkles size={14} /> {isConverting ? "Building PDF..." : "Convert to PDF"}
-                </button>
-              </div>
-
-              <div className="image-preview-thumbs">
-                {imageFiles.map((img, idx) => (
-                  <div key={idx} className="image-thumb-card">
-                    <span className="thumb-index">{idx + 1}</span>
-                    <span className="thumb-name">{img.name}</span>
-                    <span className="thumb-size">{(img.size / 1024).toFixed(0)} KB</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {convertedPdf && (
-            <div className="conversion-success-card">
-              <div className="success-content">
-                <Check size={20} className="success-icon" />
-                <div>
-                  <b>PDF Generation Complete</b>
-                  <p>{convertedPdf.name} is ready for download or further editing.</p>
-                </div>
-              </div>
-              <a href={convertedPdf.url} download={convertedPdf.name} className="download-btn-compact">
-                <Download size={14} /> Download PDF
-              </a>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
+  if (view === "image-studio") return <PictureEditor />;
 
   if (view === "word-studio") {
     return (
