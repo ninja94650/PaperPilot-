@@ -13,8 +13,10 @@ PaperPilot is one product with five separately deployed frontends:
 - Main sidebar studio links now navigate in the same tab to avoid proliferating tabs.
 - Each studio's brand/return action points to `VITE_PAPERPILOT_ORIGIN` (with a development fallback), rather than hard-coded unrelated preview URLs.
 - PDF, Picture, Word, and Presentation shells have consistent entrance motion, sticky navigation treatment, responsive sizing, and reduced-motion handling.
-- Word and Presentation already accept a `PAPERPILOT_OFFICE_LAUNCH` message and exchange a launch code with the main API. The session API and Office host are not implemented/configured in this branch, so these remain fail-closed shells.
-- PDF and Picture still run as independent browser-local editors. Their files are not automatically shared with the main app or other origins.
+- The shared Next.js studio session and document revision API is implemented on the `feat/shared-studio-session-api-20261212` branch. It issues 60-second, single-use PKCE-bound launch codes and 15-minute studio capability sessions.
+- PDF and Picture now have a popup `postMessage` handshake, exchange their code for an in-memory studio token, fetch the authorized clean revision, and can submit candidate revisions into quarantine.
+- Word and Presentation remain fail-closed: their current WOPI client shell still needs a real WOPI host and Office engine; the generic studio token is not a WOPI access token.
+- The API requires a server-only Supabase secret, configured exact studio origins, and the migration. The Supabase project currently reports INACTIVE, so this branch has not been applied or verified against the live database.
 
 ## Access-control requirement (not yet satisfied)
 
@@ -23,8 +25,8 @@ A referrer check, hidden link, client-side flag, query parameter, or CORS rule i
 Do not ship a fake gate. Enforce this requirement with server-validated launch sessions:
 
 1. User signs in to PaperPilot. The main backend validates the Supabase session server-side.
-2. Main backend issues a random, short-lived, single-use launch code bound to user ID, studio audience, document ID, document revision, and a PKCE-style verifier/challenge. Store only a hash of the code.
-3. The studio redeems the code server-to-server through the PaperPilot API. The API atomically consumes it, verifies audience, expiry, user, document ownership, and revision, and creates a narrowly scoped studio session.
+2. The studio generates a PKCE verifier in memory and sends only its S256 challenge to the main app. The main backend issues a random, 60-second, single-use launch code bound to user ID, studio origin, document ID, document revision, and challenge. Store only the hash of the code.
+3. The studio redeems the code through the PaperPilot API with its verifier. The API checks the challenge, atomically consumes the code, verifies origin, expiry, user, document ownership, and revision, and creates a narrowly scoped 15-minute studio session. Only a hash of the opaque session token is stored.
 4. Studio API calls require that session. Direct navigation without a valid session shows a locked screen and a link back to the main site. Static HTML may load, but no document or editor capability is authorized.
 5. Use HttpOnly, Secure, SameSite cookies on a shared first-party domain where possible. Separate `vercel.app` hostnames do not share cookies; a custom domain/subdomain strategy or a token-mediating backend is required.
 6. Never place access tokens, refresh tokens, signed file URLs, or document bytes in query strings, browser history, referrers, or logs.
@@ -34,14 +36,14 @@ Do not ship a fake gate. Enforce this requirement with server-validated launch s
 
 The main app remains the document/session authority. Studios exchange documents using opaque document IDs and server-authorized APIs, not shared localStorage:
 
-- `POST /api/studio-sessions`: create launch session for a selected studio and document.
+- `POST /api/documents`: upload a new document into private quarantine for scanning.\n- `POST /api/studio-sessions`: create a launch session for a selected studio and document.
 - `POST /api/studio-sessions/exchange`: redeem a one-time code; return minimal studio-scoped session bootstrap.
 - `GET /api/documents/:id/content`: stream the authorized current revision.
 - `PUT /api/documents/:id/revisions`: upload an edited candidate revision into quarantine.
 - `POST /api/documents/:id/revisions/:revisionId/complete`: promote only after size/type validation, malware scan, and ownership checks.
 - `POST /api/studio-sessions/:id/close`: revoke session and return the latest revision metadata.
 
-Every endpoint must enforce Supabase user identity and row-level/document ownership checks on the server. Browser-local drafts must be explicitly identified as local-only until a secure persistence pipeline exists.
+Every endpoint enforces the session origin, token hash, studio audience, document binding, and revision binding on the server. Main-app launch creation validates Supabase user identity and document ownership. Browser-local drafts remain local-only until uploaded through the authenticated quarantine endpoint. Existing cloud objects are migrated as `legacy_unverified` and cannot be launched until a scanner approves them. Candidate revisions remain quarantined; the scanner callback is disabled until `PAPERPILOT_SCAN_WEBHOOK_SECRET` is configured.
 
 ## Smooth switching and save safety
 
