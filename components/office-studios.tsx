@@ -40,9 +40,9 @@ export default function OfficeStudios({
 
   if (view === "image-studio") return <PictureEditor />;
 
-  if (view === "word-studio") return <OfficeDocumentStudio kind="word" initialFile={initialFile} />;
+  if (view === "word-studio") return <OfficeDocumentStudio kind="word" initialFile={initialFile} onExported={(file) => onImportFiles([file])} />;
 
-  if (view === "presentation-studio") return <OfficeDocumentStudio kind="presentation" initialFile={initialFile} />;
+  if (view === "presentation-studio") return <OfficeDocumentStudio kind="presentation" initialFile={initialFile} onExported={(file) => onImportFiles([file])} />;
 
   if (view === "shared") {
     return (
