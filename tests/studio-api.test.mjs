@@ -156,6 +156,14 @@ test("initial document uploads also enter quarantine and cannot be read as clean
   assert.doesNotMatch(route, /storage\.from\("documents"\)\.upload/);
 });
 
+test("launch-code exchange rechecks current revision and trusted clean status", async () => {
+  const route = await readFile(new URL("../app/api/studio-sessions/exchange/route.ts", import.meta.url), "utf8");
+  assert.match(route, /current_revision_id/);
+  assert.match(route, /revision\.status !== "clean"/);
+  assert.match(route, /revision\.storage_bucket !== "documents"/);
+  assert.match(route, /REVISION_CONFLICT/);
+});
+
 test("scanner callback is fail-closed and uses atomic expected-parent promotion", async () => {
   const route = await readFile(new URL("../app/api/documents/[documentId]/revisions/[revisionId]/complete/route.ts", import.meta.url), "utf8");
   const migration = await readFile(new URL("../supabase/migrations/20261211203600_paperpilot_shared_studio_sessions.sql", import.meta.url), "utf8");
