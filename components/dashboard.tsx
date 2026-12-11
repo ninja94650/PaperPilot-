@@ -137,6 +137,13 @@ export default function Dashboard() {
     const filesArray = Array.from(incoming);
     if (filesArray.length === 1) {
       const extension = filesArray[0].name.toLowerCase().split(".").pop();
+      if (extension === "doc" || extension === "ppt") {
+        alert("Legacy .doc and .ppt files are not supported. PaperPilot currently edits .docx and .pptx packages in their matching studios; it does not convert legacy Office formats to PDF.");
+        return;
+      }
+    }
+    if (filesArray.length === 1) {
+      const extension = filesArray[0].name.toLowerCase().split(".").pop();
       if (extension === "docx") { setPendingStudioFile(filesArray[0]); setCurrentView("word-studio"); }
       if (extension === "pptx") { setPendingStudioFile(filesArray[0]); setCurrentView("presentation-studio"); }
     }
@@ -264,10 +271,8 @@ export default function Dashboard() {
       setCurrentView("compressor");
     } else if (toolId === "convert-images") {
       setCurrentView("image-studio");
-    } else if (toolId === "word-to-pdf") {
-      setCurrentView("word-studio");
-    } else if (toolId === "ppt-to-pdf") {
-      setCurrentView("presentation-studio");
+    } else if (toolId === "word-to-pdf" || toolId === "ppt-to-pdf") {
+      alert("Office-to-PDF conversion is not available yet. Word Studio and Presentation Studio currently edit supported DOCX/PPTX packages; they do not convert files to PDF.");
     } else {
       handleOpenEditor(undefined, toolId);
     }
