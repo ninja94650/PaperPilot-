@@ -144,23 +144,27 @@ export default function App() {
   }, [doc?.blobUrl]);
 
   async function saveRevision(file: File) {
-    if (!session || !apiOrigin) throw new Error("This document is not attached to an authenticated PaperPilot session.");
-    if (session.pending) throw new Error("A revision is already quarantined. Reopen the document after the scan completes.");
-    const filename = file.name.replace(/[^\x20-\x7e]/g, "_").slice(0, 120);
-    const response = await fetch(new URL("/api/documents/" + encodeURIComponent(session.documentId) + "/revisions", apiOrigin), {
-      method: "PUT",
-      credentials: "omit",
-      headers: {
-        Authorization: "Bearer " + session.sessionToken,
-        "Content-Type": "application/pdf",
-        "X-PaperPilot-Filename": filename,
-      },
-      body: file,
-    });
-    const payload = await response.json();
-    if (!response.ok || response.status !== 202) throw new Error(payload.error || "The revision could not be submitted.");
-    setSession((current) => current ? { ...current, pending: true } : current);
-    window.alert("Revision submitted to private quarantine. It is not the current document until the trusted malware scan approves it. Reopen the document after scanning.");
+    try {
+      if (!session || !apiOrigin) throw new Error("This document is not attached to an authenticated PaperPilot session.");
+      if (session.pending) throw new Error("A revision is already quarantined. Reopen the document after the scan completes.");
+      const filename = file.name.replace(/[^\\x20-\\x7e]/g, "_").slice(0, 120);
+      const response = await fetch(new URL("/api/documents/" + encodeURIComponent(session.documentId) + "/revisions", apiOrigin), {
+        method: "PUT",
+        credentials: "omit",
+        headers: {
+          Authorization: "Bearer " + session.sessionToken,
+          "Content-Type": "application/pdf",
+          "X-PaperPilot-Filename": filename,
+        },
+        body: file,
+      });
+      const payload = await response.json();
+      if (!response.ok || response.status !== 202) throw new Error(payload.error || "The revision could not be submitted.");
+      setSession((current) => current ? { ...current, pending: true } : current);
+      window.alert("Revision submitted to private quarantine. It is not the current document until the trusted malware scan approves it. Reopen the document after scanning.");
+    } catch (cause) {
+      window.alert(cause instanceof Error ? cause.message : "The revision could not be submitted.");
+    }
   }
 
   async function closeEditor() {
