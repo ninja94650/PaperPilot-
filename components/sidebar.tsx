@@ -64,7 +64,7 @@ export default function Sidebar({
     { id: "word-studio", label: "Word Studio", icon: FileText },
     { id: "presentation-studio", label: "Presentation Studio", icon: Presentation },
     { id: "image-studio", label: "Image Studio", icon: ImageIcon },
-    { id: "compressor", label: "Universal Compressor", icon: Minimize2, badge: "Save 70%" },
+    { id: "compressor", label: "PDF Optimizer", icon: Minimize2 },
     { id: "shared", label: "Shared Documents", icon: Users },
   ];
 
