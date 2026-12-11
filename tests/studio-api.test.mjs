@@ -166,7 +166,7 @@ test("scanner callback is fail-closed and uses atomic expected-parent promotion"
   assert.match(migration, /security invoker/i);
   assert.match(migration, /p_expected_parent_revision_id/);
   assert.match(migration, /code_challenge text not null/);
-  assert.match(migration, /status = 'legacy_unverified'/);
+  assert.match(migration, /default 'legacy_unverified'/);
   assert.match(migration, /documents-quarantine/);
 });
 
