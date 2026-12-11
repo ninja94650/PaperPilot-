@@ -62,14 +62,7 @@ export default function CloudDocuments({ documents }: { documents: DocumentRow[]
     setBusy(doc.id);
     setMessage("Waiting for the studio to establish its secure launch challenge…");
     let finished = false;
-    const timeout = window.setTimeout(() => {
-      if (finished) return;
-      finished = true;
-      window.removeEventListener("message", onReady);
-      popup.close();
-      setBusy(null);
-      setMessage("The studio did not respond in time. Please retry.");
-    }, 20000);
+    let timeout = 0;
 
     const onReady = async (event: MessageEvent) => {
       if (event.source !== popup || event.origin !== studioOrigin) return;
@@ -98,6 +91,15 @@ export default function CloudDocuments({ documents }: { documents: DocumentRow[]
         setBusy(null);
       }
     };
+
+    timeout = window.setTimeout(() => {
+      if (finished) return;
+      finished = true;
+      window.removeEventListener("message", onReady);
+      popup.close();
+      setBusy(null);
+      setMessage("The studio did not respond in time. Please retry.");
+    }, 20000);
 
     window.addEventListener("message", onReady);
     popup.location.assign(studioOrigin);
