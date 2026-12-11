@@ -376,7 +376,7 @@ export default function DashboardBento({
             </div>
           </div>
           <div className="storage-card-actions">
-            <span className="storage-note">Files remain in this browser session unless exported manually.</span>
+            <span className="storage-note">Files stay in this browser's local storage; they are not cloud-synced.</span>
           </div>
         </div>
 
