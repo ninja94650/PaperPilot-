@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, DragEvent } from "react";
+import React, { useState, useEffect, DragEvent } from "react";
 import {
   FileArchive,
   Download,
@@ -22,10 +22,14 @@ interface CompressorStudioProps {
 export default function CompressorStudio({ onOptimized, onSaveToCloud }: CompressorStudioProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [level, setLevel] = useState<"extreme" | "recommended" | "low">("recommended");
-  const [isCompressing, setIsCompressing] = useState(false);
+  const [isOptimizing, setIsCompressing] = useState(false);
   const [resultFile, setResultFile] = useState<File | null>(null);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+
+  useEffect(() => () => {
+    if (resultUrl) URL.revokeObjectURL(resultUrl);
+  }, [resultUrl]);
 
   function handleDrop(e: DragEvent<HTMLDivElement>) {
     e.preventDefault();
@@ -53,7 +57,7 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
       setResultUrl(url);
       onOptimized(file);
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Compression failed");
+      alert(err instanceof Error ? err.message : "PDF optimization failed");
     } finally {
       setIsCompressing(false);
     }
@@ -72,9 +76,9 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
     <div className="studio-container">
       <div className="studio-header-row">
         <div>
-          <h2 className="studio-title">Universal PDF Compressor</h2>
+          <h2 className="studio-title">PDF Optimizer</h2>
           <p className="studio-sub">
-            Shrink document file sizes for easy email sharing and faster web viewing while retaining visual clarity.
+            Repack PDF structures without rasterizing pages. Size reductions are not guaranteed; image downsampling is not performed.
           </p>
         </div>
         <span className="privacy-pill">
@@ -135,7 +139,7 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
             </div>
 
             {/* Presets Grid */}
-            <div className="presets-title">Choose Compression Intensity</div>
+            <div className="presets-title">Choose Optimization Mode</div>
             <div className="presets-grid">
               <div
                 className={`preset-card ${level === "extreme" ? "active" : ""}`}
@@ -145,7 +149,7 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
                   <b>Extreme</b>
                   <span className="preset-ratio">Up to -75%</span>
                 </div>
-                <p>Maximum compression. Ideal for quick email attachments and mobile viewing.</p>
+                <p>Repackages the PDF and clears standard document metadata fields. Embedded images are not downsampled.</p>
               </div>
 
               <div
@@ -156,7 +160,7 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
                   <b>Recommended</b>
                   <span className="preset-ratio-recommended">Up to -50%</span>
                 </div>
-                <p>Balanced quality and file size. Good for general office and legal documents.</p>
+                <p>Repackages the PDF with object streams while preserving standard metadata. The output may be larger or smaller.</p>
               </div>
 
               <div
@@ -167,7 +171,7 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
                   <b>Low</b>
                   <span className="preset-ratio">Up to -25%</span>
                 </div>
-                <p>Lossless stream cleanup and object optimization. Preserves maximum resolution.</p>
+                <p>Uses traditional PDF objects for compatibility. It is not intended to reduce file size.</p>
               </div>
             </div>
 
@@ -183,7 +187,7 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
                 </>
               ) : (
                 <>
-                  <Zap size={16} /> Compress Document Now
+                  <Zap size={16} /> Optimize PDF
                 </>
               )}
             </button>
