@@ -22,7 +22,7 @@ interface CompressorStudioProps {
 export default function CompressorStudio({ onOptimized, onSaveToCloud }: CompressorStudioProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [level, setLevel] = useState<"extreme" | "recommended" | "low">("recommended");
-  const [isOptimizing, setIsCompressing] = useState(false);
+  const [isOptimizing, setIsOptimizing] = useState(false);
   const [resultFile, setResultFile] = useState<File | null>(null);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -111,7 +111,7 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
               }}
             />
             <FileArchive size={36} className="compress-icon" />
-            <h3>Drop a PDF to compress</h3>
+            <h3>Drop a PDF to optimize</h3>
             <p>
               or <label htmlFor="compress-file-picker" className="link-text">choose a file</label> from your device
             </p>
@@ -146,8 +146,8 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
                 onClick={() => setLevel("extreme")}
               >
                 <div className="preset-head">
-                  <b>Extreme</b>
-                  <span className="preset-ratio">Up to -75%</span>
+                  <b>Metadata-light</b>
+                  <span className="preset-ratio">Clears standard metadata</span>
                 </div>
                 <p>Repackages the PDF and clears standard document metadata fields. Embedded images are not downsampled.</p>
               </div>
@@ -157,8 +157,8 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
                 onClick={() => setLevel("recommended")}
               >
                 <div className="preset-head">
-                  <b>Recommended</b>
-                  <span className="preset-ratio-recommended">Up to -50%</span>
+                  <b>Balanced</b>
+                  <span className="preset-ratio-recommended">Lossless object streams</span>
                 </div>
                 <p>Repackages the PDF with object streams while preserving standard metadata. The output may be larger or smaller.</p>
               </div>
@@ -168,8 +168,8 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
                 onClick={() => setLevel("low")}
               >
                 <div className="preset-head">
-                  <b>Low</b>
-                  <span className="preset-ratio">Up to -25%</span>
+                  <b>Compatibility</b>
+                  <span className="preset-ratio">Traditional PDF objects</span>
                 </div>
                 <p>Uses traditional PDF objects for compatibility. It is not intended to reduce file size.</p>
               </div>
@@ -194,7 +194,7 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
           </div>
         )}
 
-        {/* Compression Result Banner */}
+        {/* Optimization Result Banner */}
         {resultFile && resultUrl && (
           <div className="compression-result-card">
             <div className="result-stats-group">
