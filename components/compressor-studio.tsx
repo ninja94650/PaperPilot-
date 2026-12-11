@@ -16,10 +16,9 @@ import { optimizePdf } from "@/lib/pdf-tools";
 
 interface CompressorStudioProps {
   onOptimized: (file: File) => void;
-  onSaveToCloud?: (file: File) => Promise<void>;
 }
 
-export default function CompressorStudio({ onOptimized, onSaveToCloud }: CompressorStudioProps) {
+export default function CompressorStudio({ onOptimized }: CompressorStudioProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [level, setLevel] = useState<"extreme" | "recommended" | "low">("recommended");
   const [isOptimizing, setIsOptimizing] = useState(false);
@@ -220,15 +219,7 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
               >
                 <Download size={14} /> Download Optimized PDF
               </a>
-              {onSaveToCloud && (
-                <button
-                  type="button"
-                  className="result-cloud-btn"
-                  onClick={() => onSaveToCloud(resultFile)}
-                >
-                  <CloudUpload size={14} /> Save to Cloud
-                </button>
-              )}
+
             </div>
           </div>
         )}
