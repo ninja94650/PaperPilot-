@@ -173,6 +173,12 @@ test("scanner callback is fail-closed and uses atomic expected-parent promotion"
   assert.match(migration, /drop policy if exists documents_storage_insert_own/);
 });
 
+test("revision guard migration uses balanced PostgreSQL dollar quotes", async () => {
+  const migration = await readFile(new URL("../supabase/migrations/20261211203600_paperpilot_shared_studio_sessions.sql", import.meta.url), "utf8");
+  assert.match(migration, /as \$\$\s+begin[\s\S]*?end;\s+\$\$;/);
+  assert.doesNotMatch(migration, /^as \$|^\$;$/m);
+});
+
 test("document deletion cascades studio access and cleans every revision bucket", async () => {
   const route = await readFile(new URL("../app/api/documents/[documentId]/route.ts", import.meta.url), "utf8");
   const client = await readFile(new URL("../components/cloud-documents.tsx", import.meta.url), "utf8");
