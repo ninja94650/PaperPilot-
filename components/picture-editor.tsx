@@ -106,7 +106,7 @@ export default function PictureEditor({ initialFile, onExported }: { initialFile
   async function exportImage() {
     const canvas = canvasRef.current;
     if (!canvas || !file || busy) return;
-    if (canvas.width * canvas.height > MAX_PIXELS) {
+    if (width * height > MAX_PIXELS || canvas.width * canvas.height > MAX_PIXELS) {
       setError("Export dimensions exceed the 40-megapixel safety limit.");
       return;
     }
