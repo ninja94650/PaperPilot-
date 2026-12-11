@@ -51,6 +51,20 @@ export default function Dashboard() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const autosaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const activeBlobUrlsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const currentUrls = new Set(documents.map((doc) => doc.blobUrl).filter((url): url is string => Boolean(url)));
+    activeBlobUrlsRef.current.forEach((url) => {
+      if (!currentUrls.has(url)) URL.revokeObjectURL(url);
+    });
+    activeBlobUrlsRef.current = currentUrls;
+  }, [documents]);
+
+  useEffect(() => () => {
+    activeBlobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current);
+  }, []);
 
   // Check Supabase session on mount
   useEffect(() => {
