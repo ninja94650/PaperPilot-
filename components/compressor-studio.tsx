@@ -4,11 +4,9 @@ import React, { useState, useEffect, DragEvent } from "react";
 import {
   FileArchive,
   Download,
-  CloudUpload,
   Check,
   Zap,
   ShieldCheck,
-  Sparkles,
   LoaderCircle,
   FileText
 } from "lucide-react";
