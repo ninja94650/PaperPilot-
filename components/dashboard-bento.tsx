@@ -39,7 +39,6 @@ interface DashboardBentoProps {
   onToggleStar: (docId: string) => void;
   onSelectTool: (toolId: ToolId) => void;
   storageUsedBytes: number;
-  storageMaxBytes?: number;
   isSavingCloud?: boolean;
   onSaveToCloud?: () => void;
   userEmail?: string | null;
@@ -53,7 +52,6 @@ export default function DashboardBento({
   onToggleStar,
   onSelectTool,
   storageUsedBytes,
-  storageMaxBytes = 100 * 1024 * 1024,
   isSavingCloud = false,
   onSaveToCloud,
   userEmail,
@@ -116,15 +114,13 @@ export default function DashboardBento({
   }> = [
     { id: "merge", title: "Merge PDF", desc: "Combine files in seconds", icon: Combine, color: "tint-violet" },
     { id: "split", title: "Split & Extract", desc: "Separate pages cleanly", icon: Scissors, color: "tint-blue" },
-    { id: "compress", title: "Universal Compressor", desc: "Shrink up to 80%", icon: FileArchive, color: "tint-emerald", badge: "Smart" },
+    { id: "compress", title: "PDF Optimizer", desc: "Lossless repack; size varies", icon: FileArchive, color: "tint-emerald", badge: "Local" },
     { id: "sign", title: "Sign & Certify", desc: "Draw or type signature", icon: Signature, color: "tint-indigo" },
     { id: "annotate", title: "Text Notes", desc: "Annotate any page", icon: PenLine, color: "tint-rose" },
     { id: "rotate", title: "Rotate Pages", desc: "Reorient 90° or 180°", icon: RotateCw, color: "tint-cyan" },
   ];
 
   const storageUsedMB = (storageUsedBytes / (1024 * 1024)).toFixed(1);
-  const storageMaxMB = (storageMaxBytes / (1024 * 1024)).toFixed(0);
-  const usagePercent = Math.min(100, Math.round((storageUsedBytes / storageMaxBytes) * 100));
 
   return (
     <div className="bento-container">
@@ -133,7 +129,7 @@ export default function DashboardBento({
         <div>
           <h2 className="welcome-title">Modern Document Workspace</h2>
           <p className="welcome-subtitle">
-            Secure, browser-first tools with instant PDF editing, merging, compression, and AI insights.
+            Secure, browser-first tools for PDF editing, merging, page management, image editing and supported Office document updates.
           </p>
         </div>
         <div className="welcome-badge-group">
@@ -373,7 +369,7 @@ export default function DashboardBento({
               <HardDrive size={16} />
               <h3 className="card-title">Workspace Storage</h3>
             </div>
-            <span className="storage-free-badge">FREE TIER</span>
+            <span className="storage-free-badge">LOCAL ONLY</span>
           </div>
 
           <div className="storage-radial-section">
@@ -383,7 +379,7 @@ export default function DashboardBento({
             </div>
             <div className="storage-stats-column">
               <div className="stat-line">
-                <span className="stat-label">Used Storage</span>
+                <span className="stat-label">Local usage</span>
                 <span className="stat-val">{storageUsedMB} MB</span>
               </div>
               <div className="stat-line">
