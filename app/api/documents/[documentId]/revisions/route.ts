@@ -73,7 +73,7 @@ export async function PUT(request: NextRequest, context: Context) {
   }
 
   const { data: latest, error: latestError } = await auth.admin
-    .from("document_revisions")
+    .from("studio_document_revisions")
     .select("revision_number")
     .eq("document_id", documentId)
     .order("revision_number", { ascending: false })
@@ -93,7 +93,7 @@ export async function PUT(request: NextRequest, context: Context) {
   });
   if (uploadError) return NextResponse.json({ error: "The candidate revision could not be quarantined." }, { status: 503, headers });
 
-  const { error: insertError } = await auth.admin.from("document_revisions").insert({
+  const { error: insertError } = await auth.admin.from("studio_document_revisions").insert({
     id: revisionId,
     document_id: documentId,
     owner_id: auth.session.owner_id,
