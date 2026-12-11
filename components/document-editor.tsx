@@ -363,9 +363,16 @@ export default function DocumentEditor({
         if (!typedSignName.trim()) {
           throw new Error("Please type your signature name.");
         }
+        const normalizedColor = signColor.replace("#", "");
         const result = await addTextToPdf(doc.file, typedSignName, true, {
           pageIndex: activePage,
           fontSize: 24,
+          signatureStyle: typedSignStyle,
+          color: {
+            r: parseInt(normalizedColor.slice(0, 2), 16) / 255,
+            g: parseInt(normalizedColor.slice(2, 4), 16) / 255,
+            b: parseInt(normalizedColor.slice(4, 6), 16) / 255,
+          },
         });
         await applyFileChange(result.bytes, doc.name);
       }
@@ -740,6 +747,22 @@ export default function DocumentEditor({
                   onChange={(e) => setTypedSignName(e.target.value)}
                   autoFocus
                 />
+                <label className="option-label" htmlFor="typed-sign-style">Signature style</label>
+                <select
+                  id="typed-sign-style"
+                  className="subpanel-input"
+                  value={typedSignStyle}
+                  onChange={(event) => setTypedSignStyle(event.target.value as "script" | "formal" | "casual")}
+                >
+                  <option value="script">Script</option>
+                  <option value="formal">Formal</option>
+                  <option value="casual">Casual / Monospace</option>
+                </select>
+                <div className="canvas-colors">
+                  <button type="button" className={`color-dot dot-blue ${signColor === "#1e3a8a" ? "active" : ""}`} onClick={() => setSignColor("#1e3a8a")} title="Navy Blue" />
+                  <button type="button" className={`color-dot dot-dark ${signColor === "#0f172a" ? "active" : ""}`} onClick={() => setSignColor("#0f172a")} title="Charcoal" />
+                  <button type="button" className={`color-dot dot-purple ${signColor === "#6d28d9" ? "active" : ""}`} onClick={() => setSignColor("#6d28d9")} title="Royal Violet" />
+                </div>
                 {typedSignName && (
                   <div className="typed-sign-preview-box">
                     <span className="cursive-preview-text">{typedSignName}</span>
