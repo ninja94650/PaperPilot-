@@ -39,8 +39,6 @@ interface DashboardBentoProps {
   onToggleStar: (docId: string) => void;
   onSelectTool: (toolId: ToolId) => void;
   storageUsedBytes: number;
-  isSavingCloud?: boolean;
-  onSaveToCloud?: () => void;
   userEmail?: string | null;
 }
 
@@ -52,8 +50,6 @@ export default function DashboardBento({
   onToggleStar,
   onSelectTool,
   storageUsedBytes,
-  isSavingCloud = false,
-  onSaveToCloud,
   userEmail,
 }: DashboardBentoProps) {
   const [isDragging, setIsDragging] = useState(false);
