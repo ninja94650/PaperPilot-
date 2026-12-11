@@ -201,16 +201,7 @@ export default function DashboardBento({
                   >
                     Open Full Editor <ArrowRight size={14} />
                   </button>
-                  {onSaveToCloud && (
-                    <button
-                      type="button"
-                      onClick={onSaveToCloud}
-                      disabled={isSavingCloud}
-                      className="queue-cloud-btn"
-                    >
-                      {isSavingCloud ? "Saving..." : "Save to Cloud"}
-                    </button>
-                  )}
+
                 </div>
               </div>
 
