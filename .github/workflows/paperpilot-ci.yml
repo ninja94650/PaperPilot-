@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, chore/month1-ci-pdf-tests-20261127]
 permissions:
   contents: read
 concurrency:
