@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { data: revision, error: revisionError } = await admin
-      .from("document_revisions")
+      .from("studio_document_revisions")
       .select("id,status,storage_bucket,mime_type,size_bytes")
       .eq("id", document.current_revision_id)
       .eq("document_id", document.id)
