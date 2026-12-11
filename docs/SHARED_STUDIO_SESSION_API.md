@@ -58,6 +58,16 @@ A successful upload returns HTTP 202 with `status: quarantined`. This is **not**
 - `PAPERPILOT_PDF_STUDIO_ORIGIN`, `PAPERPILOT_PICTURE_STUDIO_ORIGIN`, `PAPERPILOT_WORD_STUDIO_ORIGIN`, and `PAPERPILOT_PRESENTATION_STUDIO_ORIGIN`. HTTPS origins only, except localhost during development. Existing `NEXT_PUBLIC_*_URL` studio URL variables are accepted as fallback.
 - `PAPERPILOT_SCAN_WEBHOOK_SECRET` for the trusted scanner callback. If it is absent, candidate revisions remain quarantined and the completion route returns 503.
 
+## Studio application environment
+
+On the main PaperPilot Vercel project, configure the public PDF/Picture editor URLs as `NEXT_PUBLIC_PDF_EDITOR_URL` and `NEXT_PUBLIC_PICTURE_EDITOR_URL`; configure the matching server-side `PAPERPILOT_PDF_STUDIO_ORIGIN` and `PAPERPILOT_PICTURE_STUDIO_ORIGIN` to the same HTTPS origins.
+
+On the PDF and Picture Studio Vercel projects, configure:
+- `VITE_PAPERPILOT_ORIGIN`: exact main PaperPilot HTTPS origin.
+- `VITE_PAPERPILOT_API_URL`: main PaperPilot API origin (normally the same value).
+
+The Word and Presentation studio environment values are not sufficient to make those studios operational; they still require the separate WOPI host and Office engine.
+
 ## Deliberate limitations
 
 - This API does not pretend that CORS or hidden links make static Vercel studio pages private. Static HTML remains publicly addressable; document content and editing capabilities are server-authorized.
