@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 type StudioSession = { sessionId: string; sessionToken: string; documentId: string; pending: boolean };
 const mainOrigin = import.meta.env.VITE_PAPERPILOT_ORIGIN as string | undefined;
 const apiOrigin = (import.meta.env.VITE_PAPERPILOT_API_URL as string | undefined) || mainOrigin;
-function base64Url(bytes: Uint8Array): string { let binary = ""; for (const byte of bytes) binary += String.fromCharCode(byte); return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, ""); }
+function base64Url(bytes: Uint8Array): string { let binary = ""; for (const byte of bytes) binary += String.fromCharCode(byte); return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, ""); }
 import { createRoot } from "react-dom/client";
 import "./style.css";
 
