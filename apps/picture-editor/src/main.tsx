@@ -71,7 +71,7 @@ function App() {
     }, format, format === "image/png" ? undefined : quality);
   }
   return <main className="shell">
-    <header><a className="brand" href="https://paperpilot.vercel.app">◈ PaperPilot</a><span className="tag">PICTURE STUDIO</span><span className="spacer"/><span className="local">● Local processing · files stay in this browser</span></header>
+    <header><a className="brand" href={import.meta.env.VITE_PAPERPILOT_ORIGIN || "https://paperpilot.vercel.app"}>◈ PaperPilot</a><span className="tag">PICTURE STUDIO</span><span className="spacer"/><span className="local">● Local processing · files stay in this browser</span></header>
     <section className="intro"><div><p className="eyebrow">IMAGE WORKSPACE</p><h1>Make every pixel count.</h1><p>Crop-ready transforms, color tuning and export — without uploading your image.</p></div><label className="upload">＋ Open image<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => openFile(e.target.files?.[0])}/></label></section>
     <div className="workspace">
       <section className="preview"><div className="previewtop"><b>{fileName || "Canvas preview"}</b><span>{imageRef.current ? `${width} × ${height} px` : "No image loaded"}</span></div><div className="canvasarea">{imageRef.current ? <canvas ref={canvasRef}/> : <div className="empty"><div className="imageicon">▧</div><b>Your canvas is ready</b><span>Open a PNG, JPEG or WebP to start editing.</span></div>}</div></section>
