@@ -110,7 +110,7 @@ create table if not exists public.studio_audit_events (
   action text not null check (action in (
     'launch_code_issued','studio_session_created','studio_session_closed',
     'all_studio_sessions_revoked','revision_quarantined',
-    'revision_promoted','revision_rejected'
+    'revision_promoted','revision_rejected','document_deleted'
   )),
   metadata jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
