@@ -1,0 +1,62 @@
+# Shared Studio Session and Document Revision API
+
+## Security and deployment boundary
+
+The main PaperPilot Next.js app is the authentication authority. The studio applications receive a short-lived, opaque capability token, not a Supabase access token, refresh token, service key, or signed Storage URL.
+
+- Launch codes are 256-bit random values. Only SHA-256 hashes are stored.
+- Launch codes expire after 60 seconds and are atomically consumed once.
+- A redeemed studio token is random, stored only as a hash, bound to one user, one studio origin, one document, and one immutable revision.
+- Studio tokens expire after 15 minutes and can be closed individually or revoked for the signed-in user.
+- Browser CORS is restricted to the exact configured studio origins. It is not treated as authentication; every route independently checks the bearer token and database binding.
+- Revision uploads enter a private quarantine bucket. They never replace the current document until a trusted scanner calls the completion endpoint and the database atomically checks the parent revision.
+- Existing Storage objects are migrated as `legacy_unverified`. They cannot be launched until a trusted scanner has approved them. This intentionally fails closed rather than assuming older uploads were scanned.
+
+## Endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/studio-sessions` | Authenticated main-app user issues a one-time launch code |
+| POST | `/api/studio-sessions/exchange` | Configured studio origin redeems the code for an opaque session token |
+| POST | `/api/studio-sessions/:sessionId/close` | Revoke one studio session |
+| POST | `/api/studio-sessions/revoke-all` | Revoke every studio session for the authenticated user |
+| GET | `/api/documents/:documentId/content` | Stream the session's pinned clean revision |
+| PUT | `/api/documents/:documentId/revisions` | Upload a new candidate revision to quarantine |
+| POST | `/api/documents/:documentId/revisions/:revisionId/complete` | Scanner-authenticated clean/rejected verdict; clean promotion is atomic |
+
+### Create a launch code
+
+The main app calls `POST /api/studio-sessions` with its same-origin Supabase cookie:
+
+```json
+{ "studio": "pdf", "documentId": "document-uuid" }
+```
+
+The server validates the signed-in user, document ownership, current revision state, MIME-to-studio compatibility, and configured studio origin. It returns `launchCode`, `expiresAt`, `studioOrigin`, and minimal document metadata. The main app must send the code to the exact configured origin using `postMessage`; never place it in a URL.
+
+### Redeem from a studio
+
+The studio calls `POST /api/studio-sessions/exchange` with JSON `{ "code": "..." }`. The request must have an exact configured `Origin`. The server atomically consumes the launch code and returns `sessionToken`, `sessionId`, expiry, and minimal document metadata.
+
+The studio keeps `sessionToken` in memory only and sends it as `Authorization: Bearer ...` on API requests. Do not persist it in localStorage, sessionStorage, IndexedDB, query strings, or logs.
+
+### Read and save
+
+The studio fetches the pinned revision from `GET /api/documents/:id/content`. To save, it sends the complete file bytes with `PUT /api/documents/:id/revisions`, a correct MIME type, and `X-PaperPilot-Filename`. The server verifies the format, magic bytes, 20 MiB limit, owner, studio, session and optimistic parent revision, then writes a quarantined candidate.
+
+A successful upload returns HTTP 202 with `status: quarantined`. This is **not** a completed save and does not change the current document. A trusted malware scanner must review the object and call the completion endpoint. If another revision has become current, the candidate cannot be promoted and the scanner route returns a conflict.
+
+## Required server environment
+
+- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for cookie-authenticated Supabase Auth.
+- `SUPABASE_SERVICE_ROLE_KEY` (or server-only `SUPABASE_SECRET_KEY`) for server-side session and private Storage operations. Never expose this as a `NEXT_PUBLIC_*` variable.
+- `PAPERPILOT_PDF_STUDIO_ORIGIN`, `PAPERPILOT_PICTURE_STUDIO_ORIGIN`, `PAPERPILOT_WORD_STUDIO_ORIGIN`, and `PAPERPILOT_PRESENTATION_STUDIO_ORIGIN`. HTTPS origins only, except localhost during development. Existing `NEXT_PUBLIC_*_URL` studio URL variables are accepted as fallback.
+- `PAPERPILOT_SCAN_WEBHOOK_SECRET` for the trusted scanner callback. If it is absent, candidate revisions remain quarantined and the completion route returns 503.
+
+## Deliberate limitations
+
+- This API does not pretend that CORS or hidden links make static Vercel studio pages private. Static HTML remains publicly addressable; document content and editing capabilities are server-authorized.
+- The scanner itself is not included in this change. No candidate can be marked clean without the separate trusted scanner and shared secret.
+- Word and Presentation remain fail-closed until the WOPI host and Office engine are configured. Their current frontend expects a WOPI launch response, not this generic studio session response.
+- The API does not enable the existing cloud upload UI or sign download links.
+- The Supabase project must be active and the migration applied before any endpoint can operate. The project currently reports INACTIVE, so no live schema change or remote API verification was performed.
