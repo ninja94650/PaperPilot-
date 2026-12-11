@@ -16,6 +16,10 @@ The main PaperPilot Next.js app is the authentication authority. The studio appl
 
 | Method | Endpoint | Purpose |
 |---|---|---|
+| POST | `/api/documents` | Authenticated initial upload into quarantine |
+
+| Method | Endpoint | Purpose |
+|---|---|---|
 | POST | `/api/studio-sessions` | Authenticated main-app user issues a one-time launch code |
 | POST | `/api/studio-sessions/exchange` | Configured studio origin redeems the code for an opaque session token |
 | POST | `/api/studio-sessions/:sessionId/close` | Revoke one studio session |
@@ -26,21 +30,25 @@ The main PaperPilot Next.js app is the authentication authority. The studio appl
 
 ### Create a launch code
 
-The main app calls `POST /api/studio-sessions` with its same-origin Supabase cookie:
+The studio first creates a random PKCE verifier in memory and computes `codeChallenge = BASE64URL(SHA-256(verifier))`. It sends only the challenge to the main app over the trusted `postMessage` channel. The main app calls `POST /api/studio-sessions` with its same-origin Supabase cookie:
 
 ```json
-{ "studio": "pdf", "documentId": "document-uuid" }
+{ "studio": "pdf", "documentId": "document-uuid", "codeChallenge": "base64url-sha256-challenge" }
 ```
 
-The server validates the signed-in user, document ownership, current revision state, MIME-to-studio compatibility, and configured studio origin. It returns `launchCode`, `expiresAt`, `studioOrigin`, and minimal document metadata. The main app must send the code to the exact configured origin using `postMessage`; never place it in a URL.
+The server validates the signed-in user, document ownership, current revision state, MIME-to-studio compatibility, configured studio origin, and challenge format. It stores the challenge with the hashed launch code. It returns `launchCode`, `expiresAt`, `studioOrigin`, and minimal document metadata. The main app must send the code to the exact configured origin using `postMessage`; never place it in a URL.
 
 ### Redeem from a studio
 
-The studio calls `POST /api/studio-sessions/exchange` with JSON `{ "code": "..." }`. The request must have an exact configured `Origin`. The server atomically consumes the launch code and returns `sessionToken`, `sessionId`, expiry, and minimal document metadata.
+The studio calls `POST /api/studio-sessions/exchange` with JSON `{ "code": "...", "verifier": "original-random-verifier" }`. The server verifies the S256 challenge before atomically consuming the code; a party that only intercepts the launch code cannot redeem it or burn it. The request must have an exact configured `Origin`. The server atomically consumes the launch code and returns `sessionToken`, `sessionId`, expiry, and minimal document metadata.
 
 The studio keeps `sessionToken` in memory only and sends it as `Authorization: Bearer ...` on API requests. Do not persist it in localStorage, sessionStorage, IndexedDB, query strings, or logs.
 
-### Read and save
+### Initial upload
+
+`POST /api/documents` accepts raw file bytes with the authenticated main-app cookie, a MIME type, and `X-PaperPilot-Filename`. It creates a private document record in `processing` state and a revision in `documents-quarantine`. The scanner must approve this first revision before it can become the document current clean revision.
+
+## Read and save
 
 The studio fetches the pinned revision from `GET /api/documents/:id/content`. To save, it sends the complete file bytes with `PUT /api/documents/:id/revisions`, a correct MIME type, and `X-PaperPilot-Filename`. The server verifies the format, magic bytes, 20 MiB limit, owner, studio, session and optimistic parent revision, then writes a quarantined candidate.
 
@@ -56,7 +64,7 @@ A successful upload returns HTTP 202 with `status: quarantined`. This is **not**
 ## Deliberate limitations
 
 - This API does not pretend that CORS or hidden links make static Vercel studio pages private. Static HTML remains publicly addressable; document content and editing capabilities are server-authorized.
-- The scanner itself is not included in this change. No candidate can be marked clean without the separate trusted scanner and shared secret.
+- The scanner itself is not included in this change. No candidate can be marked clean without the separate trusted scanner and shared secret. Its callback is `POST /api/documents/:documentId/revisions/:revisionId/complete` with `X-PaperPilot-Scanner-Secret` and `{ "verdict": "clean" | "rejected" }`; the route remains disabled until the secret is configured.
 - Word and Presentation remain fail-closed until the WOPI host and Office engine are configured. Their current frontend expects a WOPI launch response, not this generic studio session response.
 - The API does not enable the existing cloud upload UI or sign download links.
 - The Supabase project must be active and the migration applied before any endpoint can operate. The project currently reports INACTIVE, so no live schema change or remote API verification was performed.
