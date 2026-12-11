@@ -948,14 +948,19 @@ export default function DocumentEditor({
                       </div>
                     </div>
 
-                    {/* Miniature Page Representation */}
-                    <div className="page-thumb-preview-box">
-                      <div className="mini-doc-lines">
-                        <div className="mini-line-heading" />
-                        <div className="mini-line" />
-                        <div className="mini-line" />
-                        <div className="mini-line short" />
-                      </div>
+                    {/* Native browser PDF page preview for the selected page. */}
+                    <div className="page-thumb-preview-box" style={{ overflow: "hidden", pointerEvents: "none" }}>
+                      {doc.blobUrl ? (
+                        <iframe
+                          src={`${doc.blobUrl}#page=${idx + 1}&toolbar=0&navpanes=0&scrollbar=0&view=Fit`}
+                          title={`Preview of page ${idx + 1}`}
+                          tabIndex={-1}
+                          aria-hidden="true"
+                          style={{ width: "100%", height: 138, border: 0, display: "block" }}
+                        />
+                      ) : (
+                        <span className="mini-doc-lines" aria-label="Page preview unavailable" />
+                      )}
                     </div>
 
                     {/* Reorder Up / Down Controls */}
