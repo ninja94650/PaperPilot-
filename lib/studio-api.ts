@@ -45,6 +45,11 @@ export function studioSupportsMime(studio: StudioName, mimeType: string): boolea
   return STUDIO_FILE_TYPES[studio].mimes.includes(mimeType.split(";")[0].trim().toLowerCase());
 }
 
+export function studioForMime(mimeType: string): StudioName | null {
+  const normalized = mimeType.split(";")[0].trim().toLowerCase();
+  return STUDIO_NAMES.find((studio) => STUDIO_FILE_TYPES[studio].mimes.includes(normalized)) || null;
+}
+
 export function studioForOrigin(origin: string | null): StudioName | null {
   if (!origin) return null;
   for (const studio of STUDIO_NAMES) {
