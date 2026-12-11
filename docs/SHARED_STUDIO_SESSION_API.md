@@ -54,7 +54,7 @@ A successful upload returns HTTP 202 with `status: quarantined`. This is **not**
 ## Required server environment
 
 - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for cookie-authenticated Supabase Auth.
-- `SUPABASE_SERVICE_ROLE_KEY` (or server-only `SUPABASE_SECRET_KEY`) for server-side session and private Storage operations. Never expose this as a `NEXT_PUBLIC_*` variable.
+- server-only `SUPABASE_SECRET_KEY` (preferred) or legacy `SUPABASE_SERVICE_ROLE_KEY` for server-side session and private Storage operations. Never expose this as a `NEXT_PUBLIC_*` variable.
 - `PAPERPILOT_PDF_STUDIO_ORIGIN`, `PAPERPILOT_PICTURE_STUDIO_ORIGIN`, `PAPERPILOT_WORD_STUDIO_ORIGIN`, and `PAPERPILOT_PRESENTATION_STUDIO_ORIGIN`. HTTPS origins only, except localhost during development. Existing `NEXT_PUBLIC_*_URL` studio URL variables are accepted as fallback.
 - `PAPERPILOT_SCAN_WEBHOOK_SECRET` for the trusted scanner callback. If it is absent, candidate revisions remain quarantined and the completion route returns 503.
 
@@ -85,9 +85,7 @@ The live project already contains a processing-pipeline table named
 `public.document_revisions` with a different schema, plus separate
 `editor_revisions` and `editor_revision_scan_jobs` tables. The studio API
 therefore uses `public.studio_document_revisions`; it does not alter or
-repurpose the existing processing revision table. The live project was
-inspected before migration, and the shared migration must be applied only
-after this compatibility change is reviewed and CI passes.
+repurpose the existing processing revision table. The live project was inspected before migration. The compatibility-adjusted migration has now been applied and the new tables, private quarantine bucket, RLS, storage policies, and service-role-only functions were verified.
 
 ## Deliberate limitations
 
@@ -95,4 +93,4 @@ after this compatibility change is reviewed and CI passes.
 - No scanner is automatically deployed by Vercel. The ClamAV worker must be run and configured separately, and the same `PAPERPILOT_SCAN_WEBHOOK_SECRET` must be set on the PaperPilot server and worker. Until then, candidates remain quarantined.
 - Word and Presentation remain fail-closed until the WOPI host and Office engine are configured. Their current frontend expects a WOPI launch response, not this generic studio session response.
 - The API does not enable the existing cloud upload UI or sign download links.
-- The Supabase project is now `ACTIVE_HEALTHY`. Its live schema and migration history were inspected. The migration has not yet been applied; it must pass CI and a final compatibility review first.
+- The Supabase project is `ACTIVE_HEALTHY`; migration `paperpilot_shared_studio_sessions` is applied and verified. No user documents existed in the live `documents` table at migration time.
