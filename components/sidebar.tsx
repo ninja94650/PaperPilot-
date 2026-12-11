@@ -35,7 +35,6 @@ interface SidebarProps {
   starredCount: number;
   userEmail?: string | null;
   storageUsedBytes: number;
-  storageMaxBytes?: number;
   onSignOut?: () => void;
 }
 
@@ -48,7 +47,6 @@ export default function Sidebar({
   starredCount,
   userEmail,
   storageUsedBytes,
-  storageMaxBytes = 100 * 1024 * 1024, // 100 MB free tier
   onSignOut,
 }: SidebarProps) {
   const navItems: Array<{
@@ -77,8 +75,6 @@ export default function Sidebar({
     { label: "Presentation Studio", href: process.env.NEXT_PUBLIC_PRESENTATION_STUDIO_URL, icon: Presentation },
   ];
   const storageUsedMB = (storageUsedBytes / (1024 * 1024)).toFixed(1);
-  const storageMaxMB = (storageMaxBytes / (1024 * 1024)).toFixed(0);
-  const usagePercent = Math.min(100, Math.round((storageUsedBytes / storageMaxBytes) * 100));
 
   return (
     <aside
@@ -176,27 +172,14 @@ export default function Sidebar({
           <div className="storage-card-header">
             <div className="storage-icon-title">
               <HardDrive size={15} className="storage-icon" />
-              <span className="storage-title">Cloud Storage</span>
+              <span className="storage-title">Local Workspace</span>
             </div>
             <span className="storage-fraction">
-              {storageUsedMB} / {storageMaxMB} MB
+              {storageUsedMB} MB used
             </span>
           </div>
-          <div className="storage-progress-bg">
-            <div
-              className="storage-progress-bar"
-              style={{ width: `${Math.max(4, usagePercent)}%` }}
-            />
-          </div>
           <div className="storage-card-footer">
-            <span className="storage-tier-badge">Free Tier</span>
-            <button
-              type="button"
-              className="storage-upgrade-link"
-              onClick={() => alert("PaperPilot Pro upgrades are opening soon!")}
-            >
-              Upgrade <Sparkles size={12} />
-            </button>
+            <span className="storage-tier-badge">Browser session</span>
           </div>
         </div>
       )}
