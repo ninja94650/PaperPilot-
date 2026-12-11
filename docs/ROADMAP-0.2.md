@@ -441,3 +441,31 @@ These UI controls are a fail-safe mitigation only. They do **not** close the und
 - No dependency, asset, hosted resource, paid add-on, trial, database restore or deployment was initiated. No account-wide billing data is available, so account-wide ₹0 spend cannot be independently certified; no paid usage was intentionally initiated.
 - Vercel Hobby remains unsuitable as the approved commercial production host under the recorded restriction; deployment quota/headroom is not verified. No deployment was attempted.
 - **Next priority:** resolve the Supabase skill/integration guidance and verify the existing project/free-tier status without restoring or provisioning; in parallel, establish a genuinely free commercially eligible isolated worker option. Then design and test the migration that removes client write authority over trusted status/owner/storage fields, separates quarantine from clean storage, and adds tenant-scoped authorization tests before implementing upload-intent and scan promotion.
+
+
+## Studio repair checkpoint — 11 December 2026
+
+The user reported that Word, PowerPoint and Picture editors do not work. This is tracked as P0 in [Issue #12](https://github.com/ninja94650/PaperPilot-/issues/12).
+
+### Implemented in this increment — Picture Editor
+
+- Replaces the Image Studio's image-to-PDF-only screen with a browser-local editing workspace.
+- Supports PNG, JPEG and WebP inputs with file-signature validation, a 25 MiB file cap and a 40-megapixel decoded/export safety cap.
+- Supports crop controls, resize, rotate, horizontal/vertical flip, brightness, contrast and saturation.
+- Supports PNG, JPEG and WebP export with adjustable lossy quality; exports a new file and does not overwrite the source.
+- No new runtime dependency or hosted service is introduced. Canvas and browser image decoding are used locally.
+- PDF editor and PDF processing modules are not modified.
+
+### Still outstanding — Word and Presentation Studios
+
+- Word Studio is still an import-only placeholder; it does not yet provide DOCX editing/export.
+- Presentation Studio is still an import-only placeholder; it does not yet provide PPTX slide editing/export.
+- These formats must not be routed into the PDF-only editor.
+- A truthful DOCX/PPTX editor requires a verified, commercially usable, no-cost format-preserving library/worker strategy. No commercial ONLYOFFICE Developer, paid editor SDK, or paid conversion API may be introduced. Do not claim full Office fidelity from HTML preview or lossy conversion.
+- The next studio increment is Word Studio, followed by Presentation Studio. Keep PDF Studio independent; universal-editor consolidation is deferred until all three studios pass import/edit/export/reopen and regression acceptance tests.
+
+### Verification and release gates
+
+- The Picture Editor change is on a feature branch stacked on the existing Month 1 CI branch so its existing regression/typecheck/build workflow can run.
+- No local execution environment or browser E2E run was available in this connector-only cycle. Exact-head CI must pass before this increment is considered verified.
+- No new package, database mutation, cloud resource, deployment or paid service was added.
