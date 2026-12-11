@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Download, Trash2, FileText, LoaderCircle, Check, AlertCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { CLOUD_DOCUMENTS_DISABLED_MESSAGE, CLOUD_DOCUMENTS_ENABLED } from "@/lib/cloud-security";
 
 type DocumentRow = {
   id: string;
@@ -18,19 +19,8 @@ export default function CloudDocuments({ documents }: { documents: DocumentRow[]
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState("");
 
-  async function download(id: string, path: string) {
-    setBusy(id);
-    setMessage("");
-    try {
-      const supabase = createClient();
-      const { data, error } = await supabase.storage.from("documents").createSignedUrl(path, 60);
-      if (error) throw error;
-      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Download could not be prepared.");
-    } finally {
-      setBusy(null);
-    }
+  function download() {
+    setMessage(CLOUD_DOCUMENTS_DISABLED_MESSAGE);
   }
 
   async function remove(id: string, path: string) {
@@ -65,6 +55,11 @@ export default function CloudDocuments({ documents }: { documents: DocumentRow[]
 
   return (
     <div style={{ display: "grid", gap: 10, marginTop: 16 }}>
+      {!CLOUD_DOCUMENTS_ENABLED && (
+        <p role="status" style={{ color: "#92400E", fontSize: 13, background: "#FEF3C7", padding: 10, borderRadius: 8 }}>
+          {CLOUD_DOCUMENTS_DISABLED_MESSAGE}
+        </p>
+      )}
       {message && (
         <p role="status" style={{ color: "#E11D48", fontSize: 13, background: "#FFE4E6", padding: 8, borderRadius: 6 }}>
           {message}
@@ -85,8 +80,8 @@ export default function CloudDocuments({ documents }: { documents: DocumentRow[]
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <button
-              disabled={!!busy}
-              onClick={() => download(doc.id, doc.storage_path)}
+              disabled={!CLOUD_DOCUMENTS_ENABLED || !!busy}
+              onClick={() => download()}
               style={actionBtnStyle}
             >
               {busy === doc.id ? <LoaderCircle size={13} className="spin-fast" /> : <Download size={13} />}

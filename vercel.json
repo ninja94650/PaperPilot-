@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "chore/month1-ci-pdf-tests-20261127": false
+    }
+  }
+}
