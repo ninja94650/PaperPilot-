@@ -81,6 +81,10 @@ export default function DocumentEditor({
   const [annotationText, setAnnotationText] = useState("");
   const [annotationColor, setAnnotationColor] = useState<"dark" | "blue" | "red">("dark");
   const [annotationSize, setAnnotationSize] = useState(14);
+  const [annotationX, setAnnotationX] = useState(42);
+  const [annotationY, setAnnotationY] = useState(720);
+  const [signatureX, setSignatureX] = useState(48);
+  const [signatureY, setSignatureY] = useState(48);
 
   // Sign state
   const [signMode, setSignMode] = useState<"draw" | "type">("draw");
@@ -332,6 +336,8 @@ export default function DocumentEditor({
         pageIndex: activePage,
         fontSize: annotationSize,
         color: colorMap[annotationColor],
+        x: annotationX,
+        y: annotationY,
       });
       await applyFileChange(result.bytes, doc.name);
       setActivePanel("none");
@@ -356,6 +362,8 @@ export default function DocumentEditor({
         const dataUrl = canvas.toDataURL("image/png");
         const result = await embedSignatureImage(doc.file, dataUrl, {
           pageIndex: activePage,
+          x: signatureX,
+          y: signatureY,
           width: 170,
         });
         await applyFileChange(result.bytes, doc.name);
@@ -368,6 +376,8 @@ export default function DocumentEditor({
           pageIndex: activePage,
           fontSize: 24,
           signatureStyle: typedSignStyle,
+          x: signatureX,
+          y: signatureY,
           color: {
             r: parseInt(normalizedColor.slice(0, 2), 16) / 255,
             g: parseInt(normalizedColor.slice(2, 4), 16) / 255,
@@ -614,6 +624,11 @@ export default function DocumentEditor({
               autoFocus
             />
             <div className="subpanel-options">
+              <label>PDF X <input type="number" min="0" value={annotationX} onChange={(event) => setAnnotationX(Number(event.target.value))} /></label>
+              <label>PDF Y <input type="number" min="0" value={annotationY} onChange={(event) => setAnnotationY(Number(event.target.value))} /></label>
+              <small>Coordinates are PDF points from the bottom-left corner.</small>
+            </div>
+            <div className="subpanel-options">
               <span className="option-label">Color:</span>
               <button
                 type="button"
@@ -747,6 +762,11 @@ export default function DocumentEditor({
                   onChange={(e) => setTypedSignName(e.target.value)}
                   autoFocus
                 />
+                <div className="subpanel-options">
+                  <label>PDF X <input type="number" min="0" value={signatureX} onChange={(event) => setSignatureX(Number(event.target.value))} /></label>
+                  <label>PDF Y <input type="number" min="0" value={signatureY} onChange={(event) => setSignatureY(Number(event.target.value))} /></label>
+                  <small>Coordinates are PDF points from the bottom-left corner.</small>
+                </div>
                 <label className="option-label" htmlFor="typed-sign-style">Signature style</label>
                 <select
                   id="typed-sign-style"
