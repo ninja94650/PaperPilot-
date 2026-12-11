@@ -29,7 +29,7 @@ export async function DELETE(request: NextRequest, context: Context) {
     if (!document) return NextResponse.json({ error: "Document not found." }, { status: 404 });
 
     const { data: revisions, error: revisionError } = await admin
-      .from("document_revisions")
+      .from("studio_document_revisions")
       .select("storage_bucket,storage_path")
       .eq("document_id", documentId)
       .eq("owner_id", user.id);
