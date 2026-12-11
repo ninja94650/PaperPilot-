@@ -38,6 +38,8 @@ export default function PictureEditor() {
   const [format, setFormat] = useState<ImageFormat>("image/png");
   const [quality, setQuality] = useState(0.92);
 
+  useEffect(() => () => { if (sourceUrl) URL.revokeObjectURL(sourceUrl); }, [sourceUrl]);
+
   const originalDimensions = useMemo(() => imageRef.current ? { width: imageRef.current.naturalWidth, height: imageRef.current.naturalHeight } : null, [sourceUrl]);
 
   function resetEdits() {
@@ -62,7 +64,6 @@ export default function PictureEditor() {
         URL.revokeObjectURL(url);
         throw new Error("Image dimensions exceed the safe 40-megapixel limit.");
       }
-      if (sourceUrl) URL.revokeObjectURL(sourceUrl);
       imageRef.current = image;
       setSourceUrl(url);
       setFile(next);
@@ -116,7 +117,7 @@ export default function PictureEditor() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url; link.download = name; link.click();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Image export failed.");
     } finally { setBusy(false); }
@@ -134,7 +135,7 @@ export default function PictureEditor() {
     </div>
     {error && <p role="alert" style={{ color: "#dc2626", fontSize: 13 }}>{error}</p>}
     {!file ? <div style={{ ...panel, minHeight: 300, display: "grid", placeItems: "center", textAlign: "center" }}><div><ImageIcon size={42}/><h3 style={{ marginTop: 12 }}>Choose an image to begin</h3><p className="studio-sub">PNG, JPEG and WebP · maximum 25 MB and 40 megapixels</p></div></div> :
-    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(260px, 320px)", gap: 16, alignItems: "start" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 16, alignItems: "start" }}>
       <div style={{ ...panel, minHeight: 420, display: "grid", placeItems: "center", overflow: "auto", background: "var(--bg-subtle)" }}><canvas ref={canvasRef} aria-label="Edited image preview" style={{ maxWidth: "100%", maxHeight: "70vh", objectFit: "contain", boxShadow: "0 8px 28px #0002" }}/></div>
       <aside style={{ display: "grid", gap: 12 }}>
         <div style={panel}><h3 style={{ fontSize: 13, marginBottom: 12 }}>Transform</h3><div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}><button style={button} onClick={() => setRotation(v => (v + 270) % 360)}><RotateCcw size={14}/> Rotate left</button><button style={button} onClick={() => setRotation(v => (v + 90) % 360)}><RotateCw size={14}/> Rotate right</button><button style={button} onClick={() => setFlipX(v => !v)}><FlipHorizontal size={14}/> Flip H</button><button style={button} onClick={() => setFlipY(v => !v)}><FlipVertical size={14}/> Flip V</button></div></div>
