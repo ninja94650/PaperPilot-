@@ -9,6 +9,7 @@ import {
   safeEqual,
   sanitizeFilename,
   sha256,
+  sha256Base64Url,
   STUDIO_SESSION_TTL_SECONDS,
   studioCorsHeaders,
   studioForMime,
@@ -32,6 +33,7 @@ test("launch and session capabilities are high entropy and time bounded", () => 
   assert.equal(LAUNCH_CODE_TTL_SECONDS, 60);
   assert.equal(STUDIO_SESSION_TTL_SECONDS, 900);
   assert.equal(sha256("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  assert.equal(sha256Base64Url("abc"), "ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0");
 });
 
 test("constant-time comparison rejects different secrets", () => {
@@ -151,6 +153,7 @@ test("scanner callback is fail-closed and uses atomic expected-parent promotion"
   assert.match(route, /revision_conflict/);
   assert.match(migration, /security invoker/i);
   assert.match(migration, /p_expected_parent_revision_id/);
+  assert.match(migration, /code_challenge text not null/);
   assert.match(migration, /status = 'legacy_unverified'/);
   assert.match(migration, /documents-quarantine/);
 });
