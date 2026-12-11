@@ -420,7 +420,6 @@ export default function Dashboard() {
             onClose={() => setEditingDocId(null)}
             onUpdateDocument={handleUpdateDocument}
             autosaveStatus={autosaveStatus}
-            onSaveToCloud={handleSaveToCloud}
             initialTool={editorInitialTool}
           />
         )}
