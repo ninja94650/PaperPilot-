@@ -31,7 +31,7 @@ export default function Dashboard() {
   const [currentView, setCurrentView] = useState<StudioView>("dashboard");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [editingDocId, setEditingDocId] = useState<string | null>(null);
-  const [pendingStudioFile, setPendingOfficeFile] = useState<File | undefined>(undefined);
+  const [pendingStudioFile, setPendingStudioFile] = useState<File | undefined>(undefined);
   const [editorInitialTool, setEditorInitialTool] = useState<ToolId | undefined>(undefined);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [autosaveTimestamp, setAutosaveTimestamp] = useState<number>(Date.now());
@@ -123,8 +123,8 @@ export default function Dashboard() {
     const filesArray = Array.from(incoming);
     if (filesArray.length === 1) {
       const extension = filesArray[0].name.toLowerCase().split(".").pop();
-      if (extension === "docx") { setPendingOfficeFile(filesArray[0]); setCurrentView("word-studio"); }
-      if (extension === "pptx") { setPendingOfficeFile(filesArray[0]); setCurrentView("presentation-studio"); }
+      if (extension === "docx") { setPendingStudioFile(filesArray[0]); setCurrentView("word-studio"); }
+      if (extension === "pptx") { setPendingStudioFile(filesArray[0]); setCurrentView("presentation-studio"); }
     }
     const newDocs: WorkspaceDocument[] = [];
 
