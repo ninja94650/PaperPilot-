@@ -45,3 +45,13 @@ jobs:
         run: npm --prefix apps/picture-editor install --no-package-lock --no-audit --no-fund
       - name: Build Picture Studio
         run: npm --prefix apps/picture-editor run build
+      - name: Validate malware scanner worker syntax
+        run: node --check services/malware-scanner/worker.mjs
+      - name: Install Word Studio dependencies
+        run: npm --prefix apps/word-studio install --no-package-lock --no-audit --no-fund
+      - name: Build Word Studio
+        run: npm --prefix apps/word-studio run build
+      - name: Install Presentation Studio dependencies
+        run: npm --prefix apps/presentation-studio install --no-package-lock --no-audit --no-fund
+      - name: Build Presentation Studio
+        run: npm --prefix apps/presentation-studio run build
