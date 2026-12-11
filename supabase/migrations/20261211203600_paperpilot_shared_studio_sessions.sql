@@ -2,12 +2,12 @@
 -- Existing objects are deliberately marked legacy_unverified: they are not
 -- eligible for studio launch until a trusted scanner has approved a revision.
 
-create table if not exists public.document_revisions (
+create table if not exists public.studio_studio_document_revisions (
   id uuid primary key default gen_random_uuid(),
   document_id uuid not null references public.documents(id) on delete cascade,
   owner_id uuid not null references auth.users(id) on delete cascade,
   revision_number integer not null check (revision_number > 0),
-  parent_revision_id uuid references public.document_revisions(id) on delete set null,
+  parent_revision_id uuid references public.studio_studio_document_revisions(id) on delete set null,
   storage_bucket text not null default 'documents'
     check (storage_bucket in ('documents', 'documents-quarantine')),
   storage_path text not null,
@@ -28,7 +28,7 @@ create table if not exists public.document_revisions (
 alter table public.documents
   add column if not exists current_revision_id uuid;
 
-insert into public.document_revisions (
+insert into public.studio_studio_document_revisions (
   document_id, owner_id, revision_number, storage_bucket, storage_path,
   mime_type, size_bytes, status, created_at
 )
@@ -36,12 +36,12 @@ select d.id, d.owner_id, 1, 'documents', d.storage_path,
        d.mime_type, greatest(d.size_bytes, 1), 'legacy_unverified', d.created_at
 from public.documents d
 where not exists (
-  select 1 from public.document_revisions r where r.document_id = d.id
+  select 1 from public.studio_studio_document_revisions r where r.document_id = d.id
 );
 
 update public.documents d
 set current_revision_id = (
-  select r.id from public.document_revisions r
+  select r.id from public.studio_studio_document_revisions r
   where r.document_id = d.id
   order by r.revision_number desc limit 1
 )
@@ -55,7 +55,7 @@ begin
     alter table public.documents
       add constraint documents_current_revision_fk
       foreign key (current_revision_id)
-      references public.document_revisions(id)
+      references public.studio_studio_document_revisions(id)
       on delete set null;
   end if;
 end $$;
@@ -70,7 +70,7 @@ security invoker
 set search_path = public
 as $$
 begin
-  if coalesce(auth.role(), 'anon') <> 'service_role' then
+  if current_user <> 'service_role' then
     if new.current_revision_id is distinct from old.current_revision_id
        or new.storage_path is distinct from old.storage_path
        or new.status is distinct from old.status
@@ -98,10 +98,10 @@ drop policy if exists documents_storage_insert_own on storage.objects;
 drop policy if exists documents_storage_update_own on storage.objects;
 drop policy if exists documents_storage_delete_own on storage.objects;
 
-create index if not exists document_revisions_owner_document_idx
-  on public.document_revisions(owner_id, document_id, revision_number desc);
-create index if not exists document_revisions_scan_queue_idx
-  on public.document_revisions(status, created_at)
+create index if not exists studio_document_revisions_owner_document_idx
+  on public.studio_studio_document_revisions(owner_id, document_id, revision_number desc);
+create index if not exists studio_document_revisions_scan_queue_idx
+  on public.studio_studio_document_revisions(status, created_at)
   where status = 'quarantined';
 
 -- Atomically lease one quarantine object to a scanner worker. The lease is
@@ -127,7 +127,7 @@ begin
     raise exception 'scanner_worker_only' using errcode = '42501';
   end if;
 
-  update public.document_revisions r
+  update public.studio_studio_document_revisions r
   set status = 'failed',
       scanned_at = now(),
       scan_last_error = coalesce(r.scan_last_error, 'Scanner retry limit reached.')
@@ -140,14 +140,14 @@ begin
   where d.current_revision_id is null
     and d.status = 'processing'
     and exists (
-      select 1 from public.document_revisions r
+      select 1 from public.studio_studio_document_revisions r
       where r.document_id = d.id and r.status = 'failed'
     );
 
   return query
   with candidate as (
     select r.id
-    from public.document_revisions r
+    from public.studio_studio_document_revisions r
     where r.status = 'quarantined'
       and r.scan_attempts < 5
       and (r.scan_started_at is null or r.scan_started_at < now() - interval '10 minutes')
@@ -155,7 +155,7 @@ begin
     for update skip locked
     limit 1
   ), claimed as (
-    update public.document_revisions r
+    update public.studio_studio_document_revisions r
     set scan_started_at = now(),
         scan_attempts = r.scan_attempts + 1
     from candidate c
@@ -177,7 +177,7 @@ create table if not exists public.studio_launch_codes (
   code_challenge text not null check (length(code_challenge) = 43),
   owner_id uuid not null references auth.users(id) on delete cascade,
   document_id uuid not null references public.documents(id) on delete cascade,
-  revision_id uuid not null references public.document_revisions(id) on delete cascade,
+  revision_id uuid not null references public.studio_studio_document_revisions(id) on delete cascade,
   studio text not null check (studio in ('pdf','picture','word','presentation')),
   studio_origin text not null,
   created_at timestamptz not null default now(),
@@ -194,7 +194,7 @@ create table if not exists public.studio_sessions (
   token_hash text not null unique check (length(token_hash) = 64),
   owner_id uuid not null references auth.users(id) on delete cascade,
   document_id uuid not null references public.documents(id) on delete cascade,
-  revision_id uuid not null references public.document_revisions(id) on delete cascade,
+  revision_id uuid not null references public.studio_studio_document_revisions(id) on delete cascade,
   studio text not null check (studio in ('pdf','picture','word','presentation')),
   studio_origin text not null,
   created_at timestamptz not null default now(),
@@ -248,18 +248,18 @@ set public = false,
     file_size_limit = excluded.file_size_limit,
     allowed_mime_types = excluded.allowed_mime_types;
 
-alter table public.document_revisions enable row level security;
+alter table public.studio_studio_document_revisions enable row level security;
 alter table public.studio_launch_codes enable row level security;
 alter table public.studio_sessions enable row level security;
 alter table public.studio_audit_events enable row level security;
 
 -- These tables are intentionally server-only. Do not add authenticated or anon
 -- policies; all access passes through owner-checked server routes.
-revoke all on public.document_revisions from anon, authenticated;
+revoke all on public.studio_studio_document_revisions from anon, authenticated;
 revoke all on public.studio_launch_codes from anon, authenticated;
 revoke all on public.studio_sessions from anon, authenticated;
 revoke all on public.studio_audit_events from anon, authenticated;
-grant all on public.document_revisions to service_role;
+grant all on public.studio_studio_document_revisions to service_role;
 grant all on public.studio_launch_codes to service_role;
 grant all on public.studio_sessions to service_role;
 grant all on public.studio_audit_events to service_role;
@@ -277,11 +277,11 @@ security invoker
 set search_path = public
 as $$
 declare
-  v_revision public.document_revisions%rowtype;
+  v_revision public.studio_document_revisions%rowtype;
   v_current_revision_id uuid;
 begin
   select * into v_revision
-  from public.document_revisions
+  from public.studio_document_revisions
   where id = p_revision_id
   for update;
 
@@ -300,7 +300,7 @@ begin
     raise exception 'revision_conflict' using errcode = '40001';
   end if;
 
-  update public.document_revisions
+  update public.studio_document_revisions
   set status = 'clean',
       storage_bucket = 'documents',
       storage_path = p_storage_path,
