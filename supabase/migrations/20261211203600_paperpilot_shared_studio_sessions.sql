@@ -57,6 +57,44 @@ begin
   end if;
 end $$;
 
+
+-- Only the server may change the pointer or metadata that determines which
+-- bytes are considered the current document revision.
+create or replace function public.guard_document_revision_fields()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public
+as $
+begin
+  if coalesce(auth.role(), 'anon') <> 'service_role' then
+    if new.current_revision_id is distinct from old.current_revision_id
+       or new.storage_path is distinct from old.storage_path
+       or new.status is distinct from old.status
+       or new.size_bytes is distinct from old.size_bytes
+       or new.mime_type is distinct from old.mime_type then
+      raise exception 'document_revision_fields_are_server_managed'
+        using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists documents_revision_fields_guard on public.documents;
+create trigger documents_revision_fields_guard
+before update on public.documents
+for each row execute function public.guard_document_revision_fields();
+
+revoke all on function public.guard_document_revision_fields() from public, anon, authenticated;
+grant execute on function public.guard_document_revision_fields() to service_role;
+
+-- Browser clients may read their own clean objects but cannot write directly
+-- into the clean bucket or bypass the quarantine -> scanner -> promotion path.
+drop policy if exists documents_storage_insert_own on storage.objects;
+drop policy if exists documents_storage_update_own on storage.objects;
+drop policy if exists documents_storage_delete_own on storage.objects;
+
 create index if not exists document_revisions_owner_document_idx
   on public.document_revisions(owner_id, document_id, revision_number desc);
 create index if not exists document_revisions_scan_queue_idx
