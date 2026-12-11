@@ -45,8 +45,8 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
   }
 
   async function executeCompress() {
-    if (!selectedFile || isCompressing) return;
-    setIsCompressing(true);
+    if (!selectedFile || isOptimizing) return;
+    setIsOptimizing(true);
     try {
       const res = await optimizePdf(selectedFile, level);
       const buffer = new ArrayBuffer(res.bytes.byteLength);
@@ -59,7 +59,7 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
     } catch (err) {
       alert(err instanceof Error ? err.message : "PDF optimization failed");
     } finally {
-      setIsCompressing(false);
+      setIsOptimizing(false);
     }
   }
 
@@ -179,9 +179,9 @@ export default function CompressorStudio({ onOptimized, onSaveToCloud }: Compres
               type="button"
               className="compress-action-btn"
               onClick={executeCompress}
-              disabled={isCompressing}
+              disabled={isOptimizing}
             >
-              {isCompressing ? (
+              {isOptimizing ? (
                 <>
                   <LoaderCircle size={16} className="spin-fast" /> Optimizing Document...
                 </>
