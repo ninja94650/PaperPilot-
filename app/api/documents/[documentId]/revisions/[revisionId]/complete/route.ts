@@ -10,7 +10,7 @@ type Context = { params: Promise<{ documentId: string; revisionId: string }> };
 export async function POST(request: NextRequest, context: Context) {
   const expectedSecret = process.env.PAPERPILOT_SCAN_WEBHOOK_SECRET;
   const suppliedSecret = request.headers.get("x-paperpilot-scanner-secret") || "";
-  if (!expectedSecret) {
+  if (!expectedSecret || expectedSecret.length < 32) {
     return NextResponse.json({ error: "Trusted malware scanning is not configured; candidate revisions remain quarantined." }, { status: 503 });
   }
   if (!safeEqual(suppliedSecret, expectedSecret)) {
