@@ -140,7 +140,11 @@ export default function OfficeDocumentStudio({ kind, initialFile }: { kind: Stud
     } finally { setBusy(false); }
   }
 
-  useEffect(() => {\n    if (initialFile && initialFile !== file) void openFile(initialFile);\n  }, [initialFile]);\n\n  function updateParagraph(index: number, text: string) {
+  useEffect(() => {
+    if (initialFile && initialFile !== file) void openFile(initialFile);
+  }, [initialFile]);
+
+  function updateParagraph(index: number, text: string) {
     setWordParagraphs((items) => items.map((item, i) => i === index ? { text } : item));
     setDirty(true);
   }
@@ -225,7 +229,9 @@ export default function OfficeDocumentStudio({ kind, initialFile }: { kind: Stud
         : "application/vnd.openxmlformats-officedocument.presentationml.presentation";
       const extension = kind === "word" ? ".docx" : ".pptx";
       const base = file.name.replace(/\.(docx|pptx)$/i, "");
-      const outputBuffer = new ArrayBuffer(zipped.byteLength);\n      new Uint8Array(outputBuffer).set(zipped);\n      saveDownload(new Blob([outputBuffer], { type: mime }), base + "-edited" + extension);
+      const outputBuffer = new ArrayBuffer(zipped.byteLength);
+      new Uint8Array(outputBuffer).set(zipped);
+      saveDownload(new Blob([outputBuffer], { type: mime }), base + "-edited" + extension);
       setDirty(false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not export this Office document.");
