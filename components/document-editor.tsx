@@ -714,6 +714,11 @@ export default function DocumentEditor({
                     </span>
                   )}
                 </div>
+                <div className="subpanel-options">
+                  <label>PDF X <input type="number" min="0" value={signatureX} onChange={(event) => setSignatureX(Number(event.target.value))} /></label>
+                  <label>PDF Y <input type="number" min="0" value={signatureY} onChange={(event) => setSignatureY(Number(event.target.value))} /></label>
+                  <small>Coordinates are PDF points from the bottom-left corner.</small>
+                </div>
                 <div className="signature-canvas-footer">
                   <div className="canvas-colors">
                     <button
