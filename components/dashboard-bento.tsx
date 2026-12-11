@@ -503,7 +503,7 @@ export default function DashboardBento({
                           a.href = url;
                           a.download = doc.name;
                           a.click();
-                          URL.revokeObjectURL(url);
+                          window.setTimeout(() => URL.revokeObjectURL(url), 1500);
                         }}
                         title="Download"
                       >
