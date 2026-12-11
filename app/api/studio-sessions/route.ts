@@ -7,6 +7,7 @@ import {
   LAUNCH_CODE_TTL_SECONDS,
   resolveStudioOrigin,
   sha256,
+  studioSupportsMime,
 } from "@/lib/studio-api";
 
 export const runtime = "nodejs";
@@ -63,6 +64,9 @@ export async function POST(request: NextRequest) {
     if (revisionError) throw revisionError;
     if (!revision || revision.status !== "clean" || revision.storage_bucket !== "documents") {
       return NextResponse.json({ error: "This document has not passed the trusted scanning gate." }, { status: 423 });
+    }
+    if (!studioSupportsMime(body.studio, revision.mime_type)) {
+      return NextResponse.json({ error: "This document format cannot be opened in the selected studio." }, { status: 415 });
     }
 
     const launchCode = createOpaqueSecret();
