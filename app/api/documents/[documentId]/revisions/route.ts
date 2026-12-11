@@ -86,7 +86,7 @@ export async function PUT(request: NextRequest, context: Context) {
   const extension = filename.includes(".") ? filename.split(".").pop() : "bin";
   const storagePath = `${auth.session.owner_id}/${documentId}/${revisionId}.${extension}`;
   const quarantine = auth.admin.storage.from("documents-quarantine");
-  const { error: uploadError } = await quarantine.upload(storagePath, new Blob([bytes], { type: contentType }), {
+  const { error: uploadError } = await quarantine.upload(storagePath, new Blob([bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer], { type: contentType }), {
     contentType,
     cacheControl: "0",
     upsert: false,
