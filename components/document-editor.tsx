@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { zipSync } from "fflate";
 import {
   X,
   RotateCw,
@@ -72,7 +73,7 @@ export default function DocumentEditor({
 
   // Modals and panels
   const [activePanel, setActivePanel] = useState<
-    "none" | "annotate" | "sign" | "watermark" | "page-numbers" | "compress"
+    "none" | "annotate" | "sign" | "watermark" | "page-numbers" | "compress" | "pages"
   >(initialTool === "annotate" ? "annotate" : initialTool === "sign" ? "sign" : "none");
 
   // Annotate state
@@ -99,6 +100,7 @@ export default function DocumentEditor({
 
   // Compression level
   const [compressLevel, setCompressLevel] = useState<"extreme" | "recommended" | "low">("recommended");
+  const [pageRange, setPageRange] = useState("1");
 
   // Keep preview URL updated
   useEffect(() => {
@@ -277,6 +279,44 @@ export default function DocumentEditor({
     }
   }
 
+  async function handleSplitDocument() {
+    if (!doc.file || isBusy) return;
+    setIsBusy(true);
+    setBusyMessage("Splitting PDF into individual pages...");
+    try {
+      const parts = await splitPdf(doc.file);
+      const entries = Object.fromEntries(parts.map((part) => [part.filename, part.bytes]));
+      const archive = zipSync(entries, { level: 6 });
+      const blob = new Blob([archive.slice().buffer as ArrayBuffer], { type: "application/zip" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = doc.name.replace(/\\.pdf$/i, "") + "-split-pages.zip";
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setActivePanel("none");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Split failed");
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleExtractPages() {
+    if (!doc.file || isBusy) return;
+    setIsBusy(true);
+    setBusyMessage("Extracting selected pages...");
+    try {
+      const result = await extractPages(doc.file, pageRange);
+      await applyFileChange(result.bytes, result.filename);
+      setActivePanel("none");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Page extraction failed");
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
   async function handleApplyAnnotation() {
     if (!doc.file || !annotationText.trim() || isBusy) return;
     setIsBusy(true);
@@ -431,6 +471,16 @@ export default function DocumentEditor({
             </button>
             <button
               type="button"
+              className={`editor-tool-btn ${activePanel === "pages" ? "active" : ""}`}
+              onClick={() => setActivePanel((p) => (p === "pages" ? "none" : "pages"))}
+              disabled={isBusy}
+              title="Split PDF or extract pages"
+            >
+              <Scissors size={15} />
+              <span>Split / Extract</span>
+            </button>
+            <button
+              type="button"
               className={`editor-tool-btn ${activePanel === "annotate" ? "active" : ""}`}
               onClick={() => setActivePanel((p) => (p === "annotate" ? "none" : "annotate"))}
               disabled={isBusy}
@@ -515,6 +565,32 @@ export default function DocumentEditor({
         </header>
 
         {/* Dynamic Tool Sub-Panel */}
+        {activePanel === "pages" && (
+          <div className="editor-subpanel">
+            <div className="subpanel-header">
+              <b>Split or Extract Pages</b>
+              <small>Enter page numbers such as 1, 3-5, 8. Splitting downloads one PDF per page in a ZIP archive.</small>
+            </div>
+            <input
+              type="text"
+              className="subpanel-input"
+              value={pageRange}
+              onChange={(event) => setPageRange(event.target.value)}
+              placeholder="1, 3-5, 8"
+              aria-label="Pages to extract"
+            />
+            <div className="subpanel-options">
+              <button type="button" className="subpanel-apply-btn" onClick={handleExtractPages} disabled={!pageRange.trim() || isBusy}>
+                <Layers size={14} /> Extract selected pages
+              </button>
+              <button type="button" className="subpanel-apply-btn" onClick={handleSplitDocument} disabled={isBusy || pageCount < 2}>
+                <Scissors size={14} /> Split every page
+              </button>
+              <button type="button" className="subpanel-cancel-btn" onClick={() => setActivePanel("none")}>Cancel</button>
+            </div>
+          </div>
+        )}
+
         {activePanel === "annotate" && (
           <div className="editor-subpanel">
             <div className="subpanel-header">
