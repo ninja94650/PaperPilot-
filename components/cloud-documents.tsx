@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Download, Trash2, FileText, LoaderCircle, Check, AlertCircle, ExternalLink } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { CLOUD_DOCUMENTS_DISABLED_MESSAGE, CLOUD_DOCUMENTS_ENABLED } from "@/lib/cloud-security";
 
 type DocumentRow = {
@@ -105,23 +104,20 @@ export default function CloudDocuments({ documents }: { documents: DocumentRow[]
     popup.location.assign(studioOrigin);
   }
 
-  async function remove(id: string, path: string) {
-    if (!window.confirm("Permanently delete this cloud document from your private vault?")) return;
+  async function remove(id: string) {
+    if (!window.confirm("Permanently delete this cloud document, its revision history, and any active studio sessions?")) return;
     setBusy(id);
     setMessage("");
     try {
-      const supabase = createClient();
-      // Delete the row first. If Storage cleanup subsequently fails, the result is
-      // an orphaned object that can be reconciled, not a live row with a missing file.
-      const { error: rowError } = await supabase.from("documents").delete().eq("id", id);
-      if (rowError) throw rowError;
-      const { error: storageError } = await supabase.storage.from("documents").remove([path]);
-      if (storageError) {
-        setMessage("Document record deleted, but its stored object could not be removed. It needs storage cleanup.");
-        router.refresh();
-        return;
-      }
-      setMessage("Document deleted.");
+      const response = await fetch("/api/documents/" + encodeURIComponent(id), {
+        method: "DELETE",
+        credentials: "same-origin",
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Delete failed.");
+      setMessage(result.storageCleanupPending
+        ? "Document and studio access deleted. Some stored revision objects need background cleanup."
+        : "Document, revision history, and studio sessions deleted.");
       router.refresh();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Delete failed.");
@@ -188,7 +184,7 @@ export default function CloudDocuments({ documents }: { documents: DocumentRow[]
             </button>
             <button
               disabled={!!busy}
-              onClick={() => remove(doc.id, doc.storage_path)}
+              onClick={() => remove(doc.id)}
               style={{ ...actionBtnStyle, color: "#E11D48" }}
             >
               <Trash2 size={13} />
