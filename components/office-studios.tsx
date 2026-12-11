@@ -18,6 +18,7 @@ import PictureEditor from "./picture-editor";
 
 interface StudioProps {
   view: StudioView;
+  initialFile?: File;
   documents: WorkspaceDocument[];
   onOpenEditor: (docId?: string) => void;
   onImportFiles: (files: FileList | File[]) => void;
@@ -27,6 +28,7 @@ interface StudioProps {
 
 export default function OfficeStudios({
   view,
+  initialFile,
   documents,
   onOpenEditor,
   onImportFiles,
@@ -38,9 +40,9 @@ export default function OfficeStudios({
 
   if (view === "image-studio") return <PictureEditor />;
 
-  if (view === "word-studio") return <OfficeDocumentStudio kind="word" />;
+  if (view === "word-studio") return <OfficeDocumentStudio kind="word" initialFile={initialFile} />;
 
-  if (view === "presentation-studio") return <OfficeDocumentStudio kind="presentation" />;
+  if (view === "presentation-studio") return <OfficeDocumentStudio kind="presentation" initialFile={initialFile} />;
 
   if (view === "shared") {
     return (
