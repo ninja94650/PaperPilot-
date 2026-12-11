@@ -2,7 +2,6 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
-  createOpaqueSecret,
   MAX_STUDIO_FILE_BYTES,
   sanitizeFilename,
   sha256,
