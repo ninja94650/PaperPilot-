@@ -166,7 +166,7 @@ test("launch-code exchange rechecks current revision and trusted clean status", 
 
 test("scanner callback is fail-closed and uses atomic expected-parent promotion", async () => {
   const route = await readFile(new URL("../app/api/documents/[documentId]/revisions/[revisionId]/complete/route.ts", import.meta.url), "utf8");
-  const migration = await readFile(new URL("../supabase/migrations/20261211203600_paperpilot_shared_studio_sessions.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261211210858_paperpilot_shared_studio_sessions.sql", import.meta.url), "utf8");
   assert.match(route, /PAPERPILOT_SCAN_WEBHOOK_SECRET/);
   assert.match(route, /Trusted malware scanning is not configured/);
   assert.match(route, /admin\.rpc\("promote_document_revision"/);
@@ -182,7 +182,7 @@ test("scanner callback is fail-closed and uses atomic expected-parent promotion"
 });
 
 test("studio revision schema does not collide with the existing processing revision table", async () => {
-  const migration = await readFile(new URL("../supabase/migrations/20261211203600_paperpilot_shared_studio_sessions.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261211210858_paperpilot_shared_studio_sessions.sql", import.meta.url), "utf8");
   assert.match(migration, /create table if not exists public\.studio_document_revisions/i);
   assert.doesNotMatch(migration, /create table if not exists public\.document_revisions/i);
   assert.match(migration, /references public\.studio_document_revisions\(id\)/i);
@@ -191,7 +191,7 @@ test("studio revision schema does not collide with the existing processing revis
 
 test("scanner worker verifies quarantine integrity and never promotes an indeterminate verdict", async () => {
   const worker = await readFile(new URL("../services/malware-scanner/worker.mjs", import.meta.url), "utf8");
-  const migration = await readFile(new URL("../supabase/migrations/20261211203600_paperpilot_shared_studio_sessions.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261211210858_paperpilot_shared_studio_sessions.sql", import.meta.url), "utf8");
   assert.match(worker, /claim_document_revision_for_scan/);
   assert.match(worker, /storage\.from\("documents-quarantine"\)/);
   assert.match(worker, /sha256\(bytes\) !== revision\.sha256/);
@@ -204,7 +204,7 @@ test("scanner worker verifies quarantine integrity and never promotes an indeter
 });
 
 test("revision guard migration uses balanced PostgreSQL dollar quotes", async () => {
-  const migration = await readFile(new URL("../supabase/migrations/20261211203600_paperpilot_shared_studio_sessions.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261211210858_paperpilot_shared_studio_sessions.sql", import.meta.url), "utf8");
   assert.ok(migration.includes("as $$\nbegin"));
   assert.ok(migration.includes("end;\n$$;"));
   const lines = migration.split("\n");
