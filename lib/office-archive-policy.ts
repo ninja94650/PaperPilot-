@@ -25,10 +25,10 @@ export function preflightOfficeZip(bytes: Uint8Array): void {
   const count = readU16(view, eocd + 10);
   const directorySize = readU32(view, eocd + 12);
   const directoryOffset = readU32(view, eocd + 16);
-  if (disk !== 0 || directoryDisk !== 0 || diskCount !== count) throw new Error("Multi-disk ZIP packages are not supported.");
   if (count === 0xffff || directorySize === 0xffffffff || directoryOffset === 0xffffffff || count > MAX_OFFICE_ARCHIVE_ENTRIES) {
     throw new Error("ZIP64 or unusually large Office packages are not supported.");
   }
+  if (disk !== 0 || directoryDisk !== 0 || diskCount !== count) throw new Error("Multi-disk ZIP packages are not supported.");
   if (directoryOffset + directorySize !== eocd) throw new Error("The Office package directory is malformed.");
   let offset = directoryOffset;
   let expanded = 0;
