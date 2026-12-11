@@ -24,7 +24,6 @@ import {
 } from "@/lib/autosave";
 import { getPdfInfo } from "@/lib/pdf-tools";
 import { createClient } from "@/lib/supabase/client";
-import { CLOUD_DOCUMENTS_DISABLED_MESSAGE } from "@/lib/cloud-security";
 
 export default function Dashboard() {
   const [documents, setDocuments] = useState<WorkspaceDocument[]>([]);
@@ -37,7 +36,6 @@ export default function Dashboard() {
   const [autosaveTimestamp, setAutosaveTimestamp] = useState<number>(Date.now());
   const [autosaveStatus, setAutosaveStatus] = useState<string>("Ready");
   const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [isSavingCloud, setIsSavingCloud] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([
     {
       id: "initial-welcome",
@@ -278,12 +276,6 @@ export default function Dashboard() {
     }
   }
 
-  // Cloud save stays paused until server-side quarantine, scanning and clean promotion are live.
-  // Browser clients must never write directly to the clean bucket or mark an asset ready.
-  async function handleSaveToCloud(_targetFile?: File): Promise<void> {
-    alert(CLOUD_DOCUMENTS_DISABLED_MESSAGE);
-  }
-
   const storageUsedBytes = documents.reduce((sum, d) => sum + d.size, 0);
   const starredCount = documents.filter((d) => d.isStarred).length;
   const activeEditorDoc = documents.find((d) => d.id === editingDocId);
@@ -350,8 +342,6 @@ export default function Dashboard() {
                 onToggleStar={handleToggleStar}
                 onSelectTool={handleSelectTool}
                 storageUsedBytes={storageUsedBytes}
-                isSavingCloud={isSavingCloud}
-                onSaveToCloud={() => handleSaveToCloud()}
                 userEmail={userEmail}
               />
             )}
@@ -372,7 +362,6 @@ export default function Dashboard() {
                     ...prev,
                   ]);
                 }}
-                onSaveToCloud={handleSaveToCloud}
               />
             )}
 
@@ -392,8 +381,7 @@ export default function Dashboard() {
                     ...prev,
                   ]);
                 }}
-                onSaveToCloud={handleSaveToCloud}
-              />
+                  />
             )}
 
             {(currentView === "all-documents" ||
