@@ -71,6 +71,7 @@ export default function Sidebar({
   ];
 
   const standaloneStudios = [
+    { label: "PDF Editor", href: process.env.NEXT_PUBLIC_PDF_EDITOR_URL, icon: FileStack },
     { label: "Picture Editor", href: process.env.NEXT_PUBLIC_PICTURE_EDITOR_URL, icon: ImageIcon },
     { label: "Word Studio", href: process.env.NEXT_PUBLIC_WORD_STUDIO_URL, icon: FileText },
     { label: "Presentation Studio", href: process.env.NEXT_PUBLIC_PRESENTATION_STUDIO_URL, icon: Presentation },
