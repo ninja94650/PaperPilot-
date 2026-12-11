@@ -19,7 +19,7 @@ async function validateImage(file: File): Promise<void> {
   if (!png && !jpg && !webp) throw new Error("Unsupported or invalid image. Use a genuine PNG, JPEG or WebP file.");
 }
 
-export default function PictureEditor() {
+export default function PictureEditor({ initialFile, onExported }: { initialFile?: File; onExported?: (file: File) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -116,14 +116,22 @@ export default function PictureEditor() {
       if (blob.type !== format) throw new Error("This browser does not support the selected export format.");
       const extension = format === "image/jpeg" ? "jpg" : format.split("/")[1];
       const name = file.name.replace(/\.[^.]+$/, "") + "-edited." + extension;
-      const url = URL.createObjectURL(blob);
+      const editedFile = new File([blob], name, { type: format, lastModified: Date.now() });
+      const url = URL.createObjectURL(editedFile);
       const link = document.createElement("a");
       link.href = url; link.download = name; link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      onExported?.(editedFile);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Image export failed.");
     } finally { setBusy(false); }
   }
+
+  useEffect(() => {
+    if (initialFile && initialFile !== file) void loadFile(initialFile);
+    // Only a new imported File object should trigger an open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile]);
 
   const panel: React.CSSProperties = { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 12, padding: 16 };
   const button: React.CSSProperties = { border: "1px solid var(--border-color)", borderRadius: 8, padding: "8px 11px", color: "var(--text-primary)", display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 650 };
