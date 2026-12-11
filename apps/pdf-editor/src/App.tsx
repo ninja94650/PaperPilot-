@@ -147,7 +147,7 @@ export default function App() {
     try {
       if (!session || !apiOrigin) throw new Error("This document is not attached to an authenticated PaperPilot session.");
       if (session.pending) throw new Error("A revision is already quarantined. Reopen the document after the scan completes.");
-      const filename = file.name.replace(/[^\\x20-\\x7e]/g, "_").slice(0, 120);
+      const filename = file.name.replace(/[^\x20-\x7e]/g, "_").slice(0, 120);
       const response = await fetch(new URL("/api/documents/" + encodeURIComponent(session.documentId) + "/revisions", apiOrigin), {
         method: "PUT",
         credentials: "omit",
