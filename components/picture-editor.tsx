@@ -88,6 +88,7 @@ export default function PictureEditor() {
     const sh = Math.max(1, Math.round(image.naturalHeight * crop.height / 100));
     const outW = Math.max(1, Math.min(12000, Math.round(width || sw)));
     const outH = Math.max(1, Math.min(12000, Math.round(height || sh)));
+    if (outW * outH > MAX_PIXELS) { setError("Resize dimensions exceed the 40-megapixel safety limit."); return; }
     const rotated = Math.abs(rotation % 180) === 90;
     canvas.width = rotated ? outH : outW;
     canvas.height = rotated ? outW : outH;
@@ -112,6 +113,7 @@ export default function PictureEditor() {
     setBusy(true); setError("");
     try {
       const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("The browser could not encode this image format.")), format, quality));
+      if (blob.type !== format) throw new Error("This browser does not support the selected export format.");
       const extension = format === "image/jpeg" ? "jpg" : format.split("/")[1];
       const name = file.name.replace(/\.[^.]+$/, "") + "-edited." + extension;
       const url = URL.createObjectURL(blob);
