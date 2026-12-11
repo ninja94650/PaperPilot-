@@ -38,6 +38,7 @@ import {
   duplicatePage,
   reorderPages,
   splitPdf,
+  extractPages,
   addTextToPdf,
   embedSignatureImage,
   addWatermarkToPdf,
@@ -100,6 +101,7 @@ export default function DocumentEditor({
 
   // Compression level
   const [compressLevel, setCompressLevel] = useState<"extreme" | "recommended" | "low">("recommended");
+  const [pageRange, setPageRange] = useState("1");
   const [pageRange, setPageRange] = useState("1");
 
   // Keep preview URL updated
@@ -291,7 +293,7 @@ export default function DocumentEditor({
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = doc.name.replace(/\\.pdf$/i, "") + "-split-pages.zip";
+      anchor.download = doc.name.replace(/\.pdf$/i, "") + "-split-pages.zip";
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1500);
       setActivePanel("none");
