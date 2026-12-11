@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "The document changed after this launch link was issued. Reopen the latest revision.", code: "REVISION_CONFLICT" }, { status: 409, headers });
     }
     const { data: revision, error: revisionError } = await admin
-      .from("document_revisions")
+      .from("studio_document_revisions")
       .select("id,status,storage_bucket,storage_path")
       .eq("id", code.revision_id)
       .eq("document_id", code.document_id)
