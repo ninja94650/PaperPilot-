@@ -86,7 +86,7 @@ create table if not exists public.studio_sessions (
   token_hash text not null unique check (length(token_hash) = 64),
   owner_id uuid not null references auth.users(id) on delete cascade,
   document_id uuid not null references public.documents(id) on delete cascade,
-  revision_id uuid not null references public.document_revisions(id) on delete restrict,
+  revision_id uuid not null references public.document_revisions(id) on delete cascade,
   studio text not null check (studio in ('pdf','picture','word','presentation')),
   studio_origin text not null,
   created_at timestamptz not null default now(),
