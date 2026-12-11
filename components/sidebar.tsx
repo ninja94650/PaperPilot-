@@ -154,7 +154,7 @@ export default function Sidebar({
             return (
               <li key={studio.label}>
                 {studio.href ? (
-                  <a href={studio.href} target="_blank" rel="noopener noreferrer" className="sidebar-nav-item" title={studio.label}>
+                  <a href={studio.href} className="sidebar-nav-item" title={studio.label}>
                     <span className="nav-icon-wrap"><Icon size={18} /></span>
                     {!collapsed && <><span className="nav-item-label">{studio.label}</span><ExternalLink size={12} /></>}
                   </a>
