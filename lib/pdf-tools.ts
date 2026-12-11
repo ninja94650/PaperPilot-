@@ -211,6 +211,7 @@ export async function addTextToPdf(
     pageIndex?: number;
     fontSize?: number;
     color?: { r: number; g: number; b: number };
+    signatureStyle?: "script" | "formal" | "casual";
     x?: number;
     y?: number;
   }
@@ -222,8 +223,13 @@ export async function addTextToPdf(
   const page = document.getPages()[targetIndex];
   if (!page) throw new Error("Selected page does not exist.");
 
+  const signatureFonts = {
+    script: StandardFonts.TimesRomanItalic,
+    formal: StandardFonts.Helvetica,
+    casual: StandardFonts.CourierOblique,
+  };
   const font = await document.embedFont(
-    signature ? StandardFonts.TimesRomanItalic : StandardFonts.Helvetica
+    signature ? signatureFonts[options?.signatureStyle ?? "script"] : StandardFonts.Helvetica
   );
   const size = options?.fontSize ?? (signature ? 24 : 14);
   const pageSize = page.getSize();
