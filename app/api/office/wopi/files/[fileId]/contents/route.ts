@@ -15,7 +15,7 @@ async function authenticateWopi(request: NextRequest, fileId: string) {
   const admin = createAdminClient();
   const { data: session, error } = await admin
     .from("office_sessions")
-    .select("id,owner_id,document_id,revision_id,pending_revision_id,studio,expires_at,revoked_at")
+    .select("id,owner_id,document_id,revision_id,pending_revision_id,studio,expires_at,revoked_at,lock_id")
     .eq("id", fileId)
     .eq("token_hash", sha256(token))
     .is("revoked_at", null)
