@@ -19,6 +19,6 @@ export async function POST(req:NextRequest){
  const appOrigin=new URL(req.url).origin,wopiSrc=new URL("/api/office/wopi/files/"+s.id,appOrigin).toString(),engine=process.env.PAPERPILOT_COLLABORA_ORIGIN;if(!engine)throw Error("Collabora not configured");
  const dr=await fetch(new URL("/hosting/discovery",engine),{cache:"no-store",signal:AbortSignal.timeout(5000)});if(!dr.ok)throw Error("Discovery unavailable");const xml=await dr.text(),ext=studio==="word"?"docx":"pptx";
  const m=xml.match(new RegExp('<action[^>]*name="edit"[^>]*ext="'+ext+'"[^>]*urlsrc="([^"]+)"','i'))||xml.match(new RegExp('<action[^>]*ext="'+ext+'"[^>]*name="edit"[^>]*urlsrc="([^"]+)"','i'));if(!m?.[1])throw Error("Edit action not advertised");
- return NextResponse.json({actionUrl:new URL(m[1],engine).toString(),wopiSrc,accessToken:token,accessTokenTtl:900,expiresAt},{headers:{...h,"Cache-Control":"no-store, private"}});
+ return NextResponse.json({actionUrl:new URL(m[1],engine).toString(),wopiSrc,accessToken:token,accessTokenTtl:Date.now()+900000,expiresAt},{headers:{...h,"Cache-Control":"no-store, private"}});
  }catch{return NextResponse.json({error:"Office session exchange failed. Verify Collabora and server configuration."},{status:503,headers:h});}
 }
