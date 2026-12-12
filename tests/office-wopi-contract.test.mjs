@@ -38,10 +38,10 @@ test("WOPI reads and writes require unexpired hashed capabilities",()=>{
   assert.match(wopi,/eq\("token_hash",sha256\(t\)\)/);
   assert.match(wopi,/gt\("expires_at",new Date\(\)\.toISOString\(\)\)/);
   assert.match(wopi,/office_wopi_lock/);
-  assert.match(wopi,/preflightOfficeZip/);
-  assert.match(wopi,/readBoundedBody/);
-  assert.match(wopi,/lockCheckError/);
-  assert.match(wopi,/documents-quarantine/);
+  assert.match(getFile,/preflightOfficeZip/);
+  assert.match(getFile,/readBoundedBody/);
+  assert.match(getFile,/documents-quarantine/);
+  assert.match(getFile,/office_wopi_lock/);
   assert.match(wopi,/pending_revision_id/);
   assert.match(getFile,/eq\("token_hash",sha256\(t\)\)/);
   assert.match(getFile,/status!=="clean"/);
