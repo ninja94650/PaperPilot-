@@ -1,0 +1,18 @@
+services:
+  collabora:
+    image: collabora/code:latest
+    container_name: paperpilot-collabora
+    restart: unless-stopped
+    cap_add: [MKNOD]
+    environment:
+      - aliasgroup1=${PAPERPILOT_ORIGIN}:443
+      - username=${COLLABORA_ADMIN_USER}
+      - password=${COLLABORA_ADMIN_PASSWORD}
+      - extra_params=--o:ssl.enable=false --o:ssl.termination=true --o:welcome.enable=false
+    ports:
+      - "127.0.0.1:9980:9980"
+    healthcheck:
+      test: ["CMD","curl","-f","http://localhost:9980/hosting/discovery"]
+      interval: 30s
+      timeout: 10s
+      retries: 5

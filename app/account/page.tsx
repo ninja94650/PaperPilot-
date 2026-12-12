@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import CloudDocuments from "@/components/cloud-documents";
 import { FileStack, ArrowLeft, LogOut, ShieldCheck, HardDrive } from "lucide-react";
 
@@ -31,6 +32,25 @@ export default async function AccountPage() {
   async function signOut() {
     "use server";
     const client = await createClient();
+    const { data: { user } } = await client.auth.getUser();
+    if (user && (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY)) {
+      const admin = createAdminClient();
+      const revokedAt = new Date().toISOString();
+      const { error: studioError } = await admin.from("studio_sessions")
+        .update({ revoked_at: revokedAt })
+        .eq("owner_id", user.id)
+        .is("revoked_at", null);
+      const { error: officeError } = await admin.from("office_sessions")
+        .update({ revoked_at: revokedAt, lock_id: null, lock_expires_at: null })
+        .eq("owner_id", user.id)
+        .is("revoked_at", null);
+      if (
+        (studioError && studioError.code !== "PGRST205" && studioError.code !== "42P01") ||
+        (officeError && officeError.code !== "PGRST205" && officeError.code !== "42P01")
+      ) {
+        throw new Error("PaperPilot could not revoke your active studio and Office sessions. Please retry signing out.");
+      }
+    }
     await client.auth.signOut();
     redirect("/");
   }

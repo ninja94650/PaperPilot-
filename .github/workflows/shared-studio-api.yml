@@ -1,0 +1,57 @@
+name: PaperPilot Shared Studio API Checks
+
+on:
+  push:
+    branches:
+      - feat/shared-studio-session-api-20261212
+  pull_request:
+    branches:
+      - fix/paperpilot-audit-repairs-20261212
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paperpilot-studio-api-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked root dependencies
+        run: npm ci
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+      - name: Run regression and studio API tests
+        run: npm test
+      - name: TypeScript check
+        run: npm run typecheck
+      - name: Main Next.js production build
+        run: npm run build
+      - name: Install PDF Studio dependencies
+        run: npm --prefix apps/pdf-editor install --no-package-lock --no-audit --no-fund
+      - name: Build PDF Studio
+        run: npm --prefix apps/pdf-editor run build
+      - name: Install Picture Studio dependencies
+        run: npm --prefix apps/picture-editor install --no-package-lock --no-audit --no-fund
+      - name: Build Picture Studio
+        run: npm --prefix apps/picture-editor run build
+      - name: Validate malware scanner worker syntax
+        run: node --check services/malware-scanner/worker.mjs
+      - name: Install Word Studio dependencies
+        run: npm --prefix apps/word-studio install --no-package-lock --no-audit --no-fund
+      - name: Build Word Studio
+        run: npm --prefix apps/word-studio run build
+      - name: Install Presentation Studio dependencies
+        run: npm --prefix apps/presentation-studio install --no-package-lock --no-audit --no-fund
+      - name: Build Presentation Studio
+        run: npm --prefix apps/presentation-studio run build

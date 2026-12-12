@@ -478,3 +478,41 @@ These UI controls are a fail-safe mitigation only. They do **not** close the und
 - Keep Issue #12 open and PR #13 draft until those manual acceptance checks are recorded. Only then consider universal-editor consolidation; do not change PDF editor architecture before that gate.
 
 No production deployment, merge, paid editor/API, new database, storage bucket or worker resource was initiated.
+
+
+## Daily engineering checkpoint — 12 December 2026
+
+**Approved schedule of record: Month 1 — Foundation.** Project start is recorded as 24 November 2026. Month 1 remains active through 23 December 2026; do not advance to Month 2 while the foundation security and hosting gates below remain open. The user's six-month roadmap supersedes any conflicting inferred sequencing in this legacy 0.2 release checklist.
+
+### Repository state and branch safety
+
+- Default branch: `main`; current main SHA remains `12872cb7fca9c93d878dba0ab13eb3426f8e291d`. Main has not received the recent foundation/security implementation.
+- Open draft PR #9 remains the CI/supply-chain baseline and is not merged. PR #15 is the audit-repair layer; PR #16 is stacked on PR #15 and is the current shared-studio/quarantine implementation. These stacked PRs must be reviewed and integrated in dependency order; do not cherry-pick or merge them independently without checking their base relationships.
+- PR #16 head at this checkpoint: `aca2a0f262f6b35527710634f45bb891a15a9768`, branch `feat/shared-studio-session-api-20261212`, base `fix/paperpilot-audit-repairs-20261212`. PR remains open, draft and mergeable.
+- Exact-head GitHub Actions run [#48954656291](https://github.com/ninja94650/PaperPilot-/actions/runs/48954656291) completed successfully at 08:54 UTC on 12 December. Its verify job passed locked root install, high/critical npm audit, regression + studio API tests, TypeScript check, main Next.js production build, PDF/Picture/Word/Presentation app builds and scanner-worker JavaScript syntax check. This workflow does not prove the scanner runtime is running, an EICAR scan works, or live RLS/IDOR security acceptance tests pass. The workflow step list did not expose a test count; do not infer one.
+- Vercel status contexts for the exact PR #16 head report `build-rate-limit` failures for PaperPilot and all four standalone studio projects. No new deployment was attempted.
+
+### Month 1 implementation progress and remaining security gates
+
+- PR #16 adds authenticated document upload/revision routes, private quarantine storage integration, server-only revision/session tables, one-time PKCE launch codes, short-lived origin/document/revision-scoped studio capabilities, scanner-authenticated completion, expected-parent revision conflict checks, and a self-hostable ClamAV worker. It also adds the Office WOPI lock/revision path. These are branch-level changes only until the stacked PR chain is reviewed and merged.
+- The scanner README requires a machine already owned by the user, Docker, the Supabase server key and callback secret. No secrets were retrieved or copied in this run; no worker runtime was started. While it is offline or unconfigured, uploads and Office saves remain quarantined. This is the intended fail-closed behavior.
+- The passing workflow checks scanner source syntax only. The following remain unverified or incomplete: live EICAR/ClamAV integration; bounded archive/XML expansion and macro rejection; scanner timeout/duplicate delivery/crash tests; tenant-crossing IDOR tests across all document/job/storage/download endpoints; retention cleanup; authentication email verification/recovery; live end-to-end upload → queue → scan → promotion; and production worker isolation/resource enforcement.
+- PR #16's description reports that additive Supabase migrations were applied and schema objects verified. This run did not independently inspect the live project. The installed skill catalogue returned no skills, including no Supabase skill, so no Supabase connector, Auth, Storage or database operation was performed.
+- The architecture file `document-processing-saas-architecture.md` is not present at the checked repository root and was not found in the accessible Library search. Continue using the user's approved six-month schedule and the security requirements already recorded in Issue #10 until that primary document is supplied.
+- Issue #11 remains open: Vercel Hobby is not an acceptable commercial SaaS production host under the recorded terms, and current build-rate-limit failures block new previews. Do not upgrade or exceed the ₹0 cap.
+
+### Plugins, licensing, cost and deployment
+
+- GitHub connector was used for repository/branch/PR/issue/CI inspection and this roadmap update.
+- Supabase, Figma, Adobe, Vercel deployment actions and other plugins were not used for writes. No installed skills were returned; no Supabase/Figma action was attempted.
+- No dependency, paid asset, hosted worker, database, storage resource, trial, paid add-on or deployment was provisioned. The repository licensing register on the PR #16 branch lists permissive direct dependencies; the workflow did not regenerate the SBOM/licence drift report on this PR, so no new supply-chain result is claimed. Account-wide billing is not visible, so total account-wide spend cannot be independently certified; no paid usage was intentionally initiated.
+- No commit was pushed to `main`. The only repository write in this checkpoint is this roadmap update on the existing PR #16 branch.
+
+### Next daily priority
+
+1. Review the PR #15 → PR #16 stacked changes and the migration/RLS boundary, without running live Supabase mutations until the required skill/instructions and project status are verified.
+2. Add executable authorization tests for owner/status/storage-path tampering and cross-tenant access; add worker tests for EICAR, scanner outage, timeout, duplicate delivery and crash/retry behavior.
+3. Add bounded OOXML ZIP/XML validation and explicit resource limits before accepting Office documents for processing; keep unscanned content quarantined.
+4. Verify authentication email confirmation/recovery and tenant/account isolation; reconcile the architecture document when available.
+5. Resolve the zero-spend, commercial-use-compliant hosting and worker deployment decision. Keep production launch blocked while no compliant free host/always-on worker is verified.
+6. Keep Month 1 active; do not begin Month 2 processing-engine scope until its foundation exit criteria pass.

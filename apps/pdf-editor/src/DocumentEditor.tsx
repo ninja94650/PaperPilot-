@@ -51,6 +51,8 @@ interface DocumentEditorProps {
   onUpdateDocument: (docId: string, nextFile: File, nextBlobUrl: string) => void;
   autosaveStatus?: string;
   onSaveToCloud?: (file: File) => Promise<void>;
+  cloudSaveLabel?: string;
+  cloudSaveDisabled?: boolean;
   initialTool?: ToolId;
 }
 
@@ -60,6 +62,8 @@ export default function DocumentEditor({
   onUpdateDocument,
   autosaveStatus,
   onSaveToCloud,
+  cloudSaveLabel,
+  cloudSaveDisabled,
   initialTool,
 }: DocumentEditorProps) {
   const [doc, setDoc] = useState<WorkspaceDocument>(initialDoc);
@@ -487,10 +491,10 @@ export default function DocumentEditor({
                 type="button"
                 className="editor-cloud-save-btn"
                 onClick={() => onSaveToCloud(doc.file!)}
-                disabled={isBusy}
+                disabled={isBusy || cloudSaveDisabled}
               >
                 <CloudUpload size={14} />
-                <span>Cloud</span>
+                <span>{cloudSaveLabel || "Cloud"}</span>
               </button>
             )}
             <button
