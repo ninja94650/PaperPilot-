@@ -66,7 +66,7 @@ On the PDF and Picture Studio Vercel projects, configure:
 - `VITE_PAPERPILOT_ORIGIN`: exact main PaperPilot HTTPS origin.
 - `VITE_PAPERPILOT_API_URL`: main PaperPilot API origin (normally the same value).
 
-The Word and Presentation studio environment values are not sufficient to make those studios operational; they still require the separate WOPI host and Office engine.
+Word and Presentation use the WOPI host described below. Their branch-preview origins are configured in Vercel, but `VITE_OFFICE_ENGINE_ORIGIN` and `PAPERPILOT_COLLABORA_ORIGIN` must remain unset until the Windows Collabora service is reachable through HTTPS.
 
 ## Scanner worker
 
@@ -110,8 +110,8 @@ Word and Presentation use a separate WOPI capability path; the generic studio be
 - On clean scanner promotion, the session advances to the new clean revision and its lock is cleared. Rejected candidates clear the pending save and keep the old clean revision pinned.
 - Sign-out revokes both generic studio sessions and WOPI sessions.
 
-The WOPI migration is separate and not yet applied: 20261212130000_paperpilot_office_wopi.sql. Inspect the live schema and migration history before applying it. Do not apply it to production until the preview API has passed CI and the live schema is confirmed compatible.
+The additive WOPI migration `20261212084220_paperpilot_office_wopi` has been applied to the live Supabase project after checking the existing audit constraint and confirming that the Office tables did not exist. RLS is enabled on both tables; anon/authenticated have no SELECT privileges; only service_role can access them and execute `office_wopi_lock`. The matching repository migration is `supabase/migrations/20261212084220_paperpilot_office_wopi.sql`.
 
 The Collabora CODE container is in services/collabora and binds to loopback only. A secure HTTPS tunnel/reverse proxy is still required. Set PAPERPILOT_COLLABORA_ORIGIN server-side and VITE_OFFICE_ENGINE_ORIGIN in both Office preview projects to the exact HTTPS engine origin. The main project also needs exact PAPERPILOT_WORD_STUDIO_ORIGIN and PAPERPILOT_PRESENTATION_STUDIO_ORIGIN values. Do not use a placeholder origin.
 
-The Windows PC, Docker container, tunnel, scanner worker and their secrets have not been started/configured by this code change. While any required service is offline, Office editing remains unavailable and unscanned revisions remain quarantined.
+The WOPI API and database schema are implemented, but no live Collabora round-trip has been run. The preview Vercel project now has the encrypted `PAPERPILOT_SCAN_WEBHOOK_SECRET`; the worker still needs the same value in its local `.env` plus the Supabase server Secret API key in both Vercel Preview and the worker. The Windows Docker host, HTTPS tunnel, and ClamAV worker have not been started. Until the engine and scanner are online, Office editing cannot complete and unscanned revisions remain quarantined.
