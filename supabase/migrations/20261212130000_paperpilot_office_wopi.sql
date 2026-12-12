@@ -3,7 +3,7 @@ create table if not exists public.office_launch_codes (
  owner_id uuid not null references auth.users(id) on delete cascade,
  document_id uuid not null references public.documents(id) on delete cascade,
  revision_id uuid not null references public.studio_document_revisions(id) on delete cascade,
- studio text not null check(studio in ('word','presentation')), expires_at timestamptz not null,
+ studio text not null check(studio in ('word','presentation')), studio_origin text not null, expires_at timestamptz not null,
  consumed_at timestamptz, created_at timestamptz not null default now()
 );
 create index if not exists office_launch_codes_expiry_idx on public.office_launch_codes(expires_at);
