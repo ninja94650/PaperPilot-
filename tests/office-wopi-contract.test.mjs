@@ -1,0 +1,60 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read=(path)=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+const migration=read("supabase/migrations/20261212130000_paperpilot_office_wopi.sql");
+const launch=read("app/api/office/sessions/route.ts");
+const exchange=read("app/api/office/sessions/exchange/route.ts");
+const wopi=read("app/api/office/wopi/files/[fileId]/route.ts");
+const getFile=read("app/api/office/wopi/files/[fileId]/contents/route.ts");
+const cloud=read("components/cloud-documents.tsx");
+const word=read("apps/word-studio/src/main.tsx");
+const presentation=read("apps/presentation-studio/src/main.tsx");
+const scanner=read("app/api/documents/[documentId]/revisions/[revisionId]/complete/route.ts");
+
+test("WOPI persistence is private and service-role only",()=>{
+  assert.match(migration,/create table if not exists public\.office_launch_codes/i);
+  assert.match(migration,/create table if not exists public\.office_sessions/i);
+  assert.match(migration,/alter table public\.office_sessions enable row level security/i);
+  assert.match(migration,/revoke all on public\.office_launch_codes,public\.office_sessions from public,anon,authenticated/i);
+  assert.match(migration,/security invoker/i);
+  assert.match(migration,/office_wopi_service_role_only/i);
+});
+
+test("Office launch is authenticated, revision-pinned and PKCE-bound",()=>{
+  assert.match(launch,/auth\.auth\.getUser\(\)/);
+  assert.match(launch,/status!=="clean"/);
+  assert.match(launch,/code_challenge/);
+  assert.match(exchange,/sha256Base64Url\(b\.verifier\)/);
+  assert.match(exchange,/consumed_at/);
+  assert.match(exchange,/token_hash:sha256\(token\)/);
+});
+
+test("WOPI reads and writes require unexpired hashed capabilities",()=>{
+  assert.match(wopi,/eq\("token_hash",sha256\(t\)\)/);
+  assert.match(wopi,/gt\("expires_at",new Date\(\)\.toISOString\(\)\)/);
+  assert.match(wopi,/office_wopi_lock/);
+  assert.match(wopi,/preflightOfficeZip/);
+  assert.match(wopi,/documents-quarantine/);
+  assert.match(wopi,/pending_revision_id/);
+  assert.match(getFile,/eq\("token_hash",sha256\(t\)\)/);
+  assert.match(getFile,/status!=="clean"/);
+});
+
+test("both Office studios use PKCE and validate engine/WOPI origins",()=>{
+  for(const source of [word,presentation]){
+    assert.match(source,/PAPERPILOT_STUDIO_READY/);
+    assert.match(source,/crypto\.subtle\.digest/);
+    assert.match(source,/PAPERPILOT_OFFICE_LAUNCH/);
+    assert.match(source,/access_token_ttl/);
+    assert.match(source,/action\.origin!==new URL\(engine\)\.origin/);
+  }
+  assert.match(cloud,/\/api\/office\/sessions/);
+  assert.match(cloud,/PAPERPILOT_OFFICE_LAUNCH/);
+});
+
+test("scanner promotion advances Office sessions only after a clean promotion",()=>{
+  assert.match(scanner,/pending_revision_id: revisionId/);
+  assert.match(scanner,/revision_id: revisionId, pending_revision_id: null/);
+});
