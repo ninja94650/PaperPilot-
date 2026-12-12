@@ -104,7 +104,7 @@ Word and Presentation use a separate WOPI capability path; the generic studio be
 - Studio exchange: POST /api/office/sessions/exchange atomically consumes the code and issues a one-hour opaque WOPI access token. Only its SHA-256 hash is stored.
 - WOPI CheckFileInfo: GET /api/office/wopi/files/:sessionId.
 - WOPI GetFile: GET /api/office/wopi/files/:sessionId/contents.
-- WOPI PutFile and lock operations: POST /api/office/wopi/files/:sessionId with X-WOPI-Override and lock headers.
+- WOPI lock operations: POST /api/office/wopi/files/:sessionId with X-WOPI-Override and lock headers. WOPI PutFile: POST /api/office/wopi/files/:sessionId/contents with X-WOPI-Override: PUT and the current X-WOPI-Lock.
 - WOPI lock state is held in office_sessions and changed through a service-role-only atomic SQL function. A lock mismatch returns 409 and the current X-WOPI-Lock.
 - PutFile validates bounded ZIP/OOXML structure, requires the session lock, and writes only to documents-quarantine. One unscanned save is allowed per session.
 - On clean scanner promotion, the session advances to the new clean revision and its lock is cleared. Rejected candidates clear the pending save and keep the old clean revision pinned.
