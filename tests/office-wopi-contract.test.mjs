@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const read=(path)=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const migration=read("supabase/migrations/20261212084220_paperpilot_office_wopi.sql");
+const lockMigration=read("supabase/migrations/20261212085204_paperpilot_office_wopi_lock_refresh.sql");
 const launch=read("app/api/office/sessions/route.ts");
 const exchange=read("app/api/office/sessions/exchange/route.ts");
 const wopi=read("app/api/office/wopi/files/[fileId]/route.ts");
@@ -39,6 +40,10 @@ test("WOPI reads and writes require unexpired hashed capabilities",()=>{
   assert.match(wopi,/eq\("token_hash", sha256\(token\)\)/g);
   assert.match(wopi,/gt\("expires_at", new Date\(\)\.toISOString\(\)\)/g);
   assert.match(wopi,/office_wopi_lock/);
+  assert.match(wopi,/x-wopi-oldlock/);
+  assert.match(wopi,/UNLOCK_AND_RELOCK/);
+  assert.match(lockMigration,/interval '30 minutes'/);
+  assert.match(lockMigration,/p_old_lock/);
   assert.match(getFile,/preflightOfficeZip/);
   assert.match(getFile,/readBoundedBody/);
   assert.match(getFile,/documents-quarantine/);
