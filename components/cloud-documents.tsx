@@ -24,9 +24,11 @@ export default function CloudDocuments({ documents }: { documents: DocumentRow[]
     setMessage(CLOUD_DOCUMENTS_DISABLED_MESSAGE);
   }
 
-  function studioForDocument(doc: DocumentRow): "pdf" | "picture" | null {
+  function studioForDocument(doc: DocumentRow): "pdf" | "picture" | "word" | "presentation" | null {
     if (doc.mime_type === "application/pdf") return "pdf";
     if (["image/jpeg", "image/png", "image/webp"].includes(doc.mime_type)) return "picture";
+    if (doc.mime_type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") return "word";
+    if (doc.mime_type === "application/vnd.openxmlformats-officedocument.presentationml.presentation") return "presentation";
     return null;
   }
 
@@ -36,7 +38,12 @@ export default function CloudDocuments({ documents }: { documents: DocumentRow[]
       ? process.env.NEXT_PUBLIC_PDF_EDITOR_URL
       : studio === "picture"
         ? process.env.NEXT_PUBLIC_PICTURE_EDITOR_URL
-        : null;
+        : studio === "word"
+          ? process.env.NEXT_PUBLIC_WORD_STUDIO_URL
+          : studio === "presentation"
+            ? process.env.NEXT_PUBLIC_PRESENTATION_STUDIO_URL
+            : null;
+    const officeStudio = studio === "word" || studio === "presentation";
     if (!studio || !configuredUrl) {
       setMessage("This document's studio is not configured for secure launch yet. Word and Presentation also require the WOPI service.");
       return;
@@ -73,7 +80,7 @@ export default function CloudDocuments({ documents }: { documents: DocumentRow[]
       window.clearTimeout(timeout);
       window.removeEventListener("message", onReady);
       try {
-        const response = await fetch("/api/studio-sessions", {
+        const response = await fetch(officeStudio ? "/api/office/sessions" : "/api/studio-sessions", {
           method: "POST",
           credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
@@ -81,7 +88,7 @@ export default function CloudDocuments({ documents }: { documents: DocumentRow[]
         });
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || "The secure launch could not be created.");
-        popup.postMessage({ type: "PAPERPILOT_STUDIO_LAUNCH", launchCode: payload.launchCode }, studioOrigin);
+        popup.postMessage({ type: officeStudio ? "PAPERPILOT_OFFICE_LAUNCH" : "PAPERPILOT_STUDIO_LAUNCH", launchCode: payload.launchCode }, studioOrigin);
         setMessage("Secure launch code delivered. The document remains protected by its studio session.");
       } catch (error) {
         popup.close();
