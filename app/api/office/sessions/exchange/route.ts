@@ -119,7 +119,7 @@ export async function POST(request: NextRequest) {
       .map((match) => match[0])
       .find((tag) =>
         /\bname=["']edit["']/i.test(tag) &&
-        new RegExp('\\bext=["\\']' + extension + '["\\']', "i").test(tag)
+        (tag.includes('ext="' + extension + '"') || tag.includes("ext='" + extension + "'"))
       );
     const actionSource = editAction?.match(/\burlsrc=["']([^"']+)["']/i)?.[1];
     if (!actionSource) throw new Error("Collabora does not advertise an edit action for this Office format.");
