@@ -11,7 +11,7 @@ create table if not exists public.office_sessions (
  id uuid primary key default gen_random_uuid(), token_hash text not null unique,
  owner_id uuid not null references auth.users(id) on delete cascade,
  document_id uuid not null references public.documents(id) on delete cascade,
- revision_id uuid not null references public.studio_document_revisions(id) on delete restrict,
+ revision_id uuid not null references public.studio_document_revisions(id) on delete cascade,
  pending_revision_id uuid references public.studio_document_revisions(id) on delete set null,
  studio text not null check(studio in ('word','presentation')), expires_at timestamptz not null,
  revoked_at timestamptz, lock_id text, lock_expires_at timestamptz,
@@ -48,3 +48,12 @@ begin
 end; $$;
 revoke all on function public.office_wopi_lock(uuid,text,text) from public,anon,authenticated;
 grant execute on function public.office_wopi_lock(uuid,text,text) to service_role;
+
+-- Extend the existing audit action allowlist for the Office save lifecycle.
+alter table public.studio_audit_events drop constraint if exists studio_audit_events_action_check;
+alter table public.studio_audit_events add constraint studio_audit_events_action_check
+  check (action = any (array[
+    'launch_code_issued','studio_session_created','studio_session_closed',
+    'all_studio_sessions_revoked','revision_quarantined','revision_promoted',
+    'revision_rejected','document_deleted','office_revision_quarantined'
+  ]));
