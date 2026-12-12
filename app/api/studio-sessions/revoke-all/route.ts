@@ -21,6 +21,8 @@ export async function POST(request: NextRequest) {
       .eq("owner_id", user.id)
       .is("revoked_at", null);
     if (revokeError) throw revokeError;
+    const { error: officeRevokeError } = await admin.from("office_sessions").update({ revoked_at: now, lock_id: null, lock_expires_at: null }).eq("owner_id", user.id).is("revoked_at", null);
+    if (officeRevokeError) throw officeRevokeError;
     await admin.from("studio_audit_events").insert({
       owner_id: user.id,
       action: "all_studio_sessions_revoked",
