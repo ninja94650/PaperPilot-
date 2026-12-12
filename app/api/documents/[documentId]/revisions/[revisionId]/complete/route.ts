@@ -47,6 +47,8 @@ export async function POST(request: NextRequest, context: Context) {
         .eq("status", "quarantined");
       if (updateError) throw updateError;
       await admin.storage.from("documents-quarantine").remove([revision.storage_path]);
+      await admin.from("office_sessions").update({ pending_revision_id: null, lock_id: null, lock_expires_at: null })
+        .eq("document_id", documentId).eq("pending_revision_id", revisionId).is("revoked_at", null);
       if (revision.parent_revision_id === null) {
         await admin.from("documents")
           .update({ status: "failed" })
@@ -102,6 +104,8 @@ export async function POST(request: NextRequest, context: Context) {
     // Failure to remove the quarantine copy is an orphan, not a loss of the
     // newly promoted clean document. It can be reconciled by the cleanup job.
     await admin.storage.from("documents-quarantine").remove([revision.storage_path]);
+    await admin.from("office_sessions").update({ revision_id: revisionId, pending_revision_id: null, lock_id: null, lock_expires_at: null, updated_at: new Date().toISOString() })
+      .eq("document_id", documentId).eq("pending_revision_id", revisionId).is("revoked_at", null);
     await admin.from("studio_audit_events").insert({
       owner_id: revision.owner_id,
       document_id: documentId,
