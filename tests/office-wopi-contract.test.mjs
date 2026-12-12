@@ -55,6 +55,6 @@ test("both Office studios use PKCE and validate engine/WOPI origins",()=>{
 });
 
 test("scanner promotion advances Office sessions only after a clean promotion",()=>{
-  assert.match(scanner,/pending_revision_id: revisionId/);
+  assert.match(scanner,/eq\("pending_revision_id", revisionId\)/);
   assert.match(scanner,/revision_id: revisionId, pending_revision_id: null/);
 });
