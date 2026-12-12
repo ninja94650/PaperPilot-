@@ -105,12 +105,12 @@ Word and Presentation use a separate WOPI capability path; the generic studio be
 - WOPI CheckFileInfo: GET /api/office/wopi/files/:sessionId.
 - WOPI GetFile: GET /api/office/wopi/files/:sessionId/contents.
 - WOPI lock operations: POST /api/office/wopi/files/:sessionId with X-WOPI-Override and lock headers. WOPI PutFile: POST /api/office/wopi/files/:sessionId/contents with X-WOPI-Override: PUT and the current X-WOPI-Lock.
-- WOPI lock state is held in office_sessions and changed through a service-role-only atomic SQL function. A lock mismatch returns 409 and the current X-WOPI-Lock.
+- WOPI lock state is held in office_sessions and changed through a service-role-only atomic SQL function. Locks refresh for 30 minutes; LOCK supports X-WOPI-OldLock replacement and UNLOCK_AND_RELOCK is atomic. A lock mismatch returns 409 and the current X-WOPI-Lock.
 - PutFile validates bounded ZIP/OOXML structure, requires the session lock, and writes only to documents-quarantine. One unscanned save is allowed per session.
 - On clean scanner promotion, the session advances to the new clean revision and its lock is cleared. Rejected candidates clear the pending save and keep the old clean revision pinned.
 - Sign-out revokes both generic studio sessions and WOPI sessions.
 
-The additive WOPI migration `20261212084220_paperpilot_office_wopi` has been applied to the live Supabase project after checking the existing audit constraint and confirming that the Office tables did not exist. RLS is enabled on both tables; anon/authenticated have no SELECT privileges; only service_role can access them and execute `office_wopi_lock`. The matching repository migration is `supabase/migrations/20261212084220_paperpilot_office_wopi.sql`.
+The additive WOPI migrations `20261212084220_paperpilot_office_wopi` and `20261212085204_paperpilot_office_wopi_lock_refresh` have been applied to the live Supabase project after checking the existing audit constraint and confirming that the Office tables did not exist. RLS is enabled on both tables; anon/authenticated have no SELECT privileges; only service_role can access them and execute `office_wopi_lock`. The matching repository migrations are `supabase/migrations/20261212084220_paperpilot_office_wopi.sql` and `supabase/migrations/20261212085204_paperpilot_office_wopi_lock_refresh.sql`.
 
 The Collabora CODE container is in services/collabora and binds to loopback only. A secure HTTPS tunnel/reverse proxy is still required. Set PAPERPILOT_COLLABORA_ORIGIN server-side and VITE_OFFICE_ENGINE_ORIGIN in both Office preview projects to the exact HTTPS engine origin. The main project also needs exact PAPERPILOT_WORD_STUDIO_ORIGIN and PAPERPILOT_PRESENTATION_STUDIO_ORIGIN values. Do not use a placeholder origin.
 
