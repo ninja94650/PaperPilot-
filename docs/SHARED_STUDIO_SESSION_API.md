@@ -101,7 +101,7 @@ repurpose the existing processing revision table. The live project was inspected
 Word and Presentation use a separate WOPI capability path; the generic studio bearer token is never reused as a WOPI token.
 
 - Authenticated main-app launch: POST /api/office/sessions creates a 60-second PKCE-bound one-time launch code for a clean DOCX/PPTX revision.
-- Studio exchange: POST /api/office/sessions/exchange atomically consumes the code and issues a 15-minute opaque WOPI access token. Only its SHA-256 hash is stored.
+- Studio exchange: POST /api/office/sessions/exchange atomically consumes the code and issues a one-hour opaque WOPI access token. Only its SHA-256 hash is stored.
 - WOPI CheckFileInfo: GET /api/office/wopi/files/:sessionId.
 - WOPI GetFile: GET /api/office/wopi/files/:sessionId/contents.
 - WOPI PutFile and lock operations: POST /api/office/wopi/files/:sessionId with X-WOPI-Override and lock headers.
