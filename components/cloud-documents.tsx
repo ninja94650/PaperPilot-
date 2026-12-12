@@ -45,7 +45,7 @@ export default function CloudDocuments({ documents }: { documents: DocumentRow[]
             : null;
     const officeStudio = studio === "word" || studio === "presentation";
     if (!studio || !configuredUrl) {
-      setMessage("This document's studio is not configured for secure launch yet. Word and Presentation also require the WOPI service.");
+      setMessage("This document's studio is not configured for secure launch yet.");
       return;
     }
 
