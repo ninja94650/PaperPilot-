@@ -73,6 +73,8 @@ export async function POST(request: NextRequest, context: Context) {
       .maybeSingle();
     if (documentError || !document) return NextResponse.json({ error: "Document no longer exists." }, { status: 404 });
     if (document.current_revision_id !== revision.parent_revision_id) {
+      await admin.from("office_sessions").update({ revoked_at: new Date().toISOString(), pending_revision_id: null, lock_id: null, lock_expires_at: null })
+        .eq("document_id", documentId).eq("pending_revision_id", revisionId).is("revoked_at", null);
       return NextResponse.json({ error: "A newer revision is already current. This candidate remains quarantined and was not promoted.", code: "REVISION_CONFLICT" }, { status: 409 });
     }
 
@@ -104,6 +106,10 @@ export async function POST(request: NextRequest, context: Context) {
     // Failure to remove the quarantine copy is an orphan, not a loss of the
     // newly promoted clean document. It can be reconciled by the cleanup job.
     await admin.storage.from("documents-quarantine").remove([revision.storage_path]);
+    await admin.from("office_sessions").update({ revoked_at: new Date().toISOString(), pending_revision_id: null, lock_id: null, lock_expires_at: null })
+      .eq("document_id", documentId).not("revision_id", "eq", revision.parent_revision_id).is("revoked_at", null).not("pending_revision_id", "is", null);
+    await admin.from("office_sessions").update({ revision_id: revisionId, pending_revision_id: null, lock_id: null, lock_expires_at: null, updated_at: new Date().toISOString() })
+      .eq("document_id", documentId).eq("revision_id", revision.parent_revision_id).is("revoked_at", null).is("pending_revision_id", null);
     await admin.from("office_sessions").update({ revision_id: revisionId, pending_revision_id: null, lock_id: null, lock_expires_at: null, updated_at: new Date().toISOString() })
       .eq("document_id", documentId).eq("pending_revision_id", revisionId).is("revoked_at", null);
     await admin.from("studio_audit_events").insert({
