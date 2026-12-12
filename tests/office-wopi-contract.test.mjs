@@ -29,9 +29,9 @@ test("Office launch is authenticated, revision-pinned and PKCE-bound",()=>{
   assert.match(launch,/studio_origin:studioOrigin/);
   assert.match(exchange,/eq\("studio_origin",origin\)/);
   assert.match(migration,/studio_origin text not null/);
-  assert.match(exchange,/sha256Base64Url\(b\.verifier\)/);
+  assert.match(exchange,/sha256Base64Url\(body\.verifier\)/);
   assert.match(exchange,/consumed_at/);
-  assert.match(exchange,/token_hash:sha256\(token\)/);
+  assert.match(exchange,/token_hash: sha256\(token\)/);
 });
 
 test("WOPI reads and writes require unexpired hashed capabilities",()=>{
