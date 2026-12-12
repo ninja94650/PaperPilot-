@@ -78,13 +78,15 @@ export async function POST(request: NextRequest, context: Context) {
 
   const override = request.headers.get("x-wopi-override") || "";
   const lock = request.headers.get("x-wopi-lock") || "";
+  const oldLock = request.headers.get("x-wopi-oldlock");
   const operation = override === "LOCK" ? "LOCK"
     : override === "REFRESH_LOCK" ? "REFRESH_LOCK"
       : override === "UNLOCK" ? "UNLOCK"
         : override === "GET_LOCK" ? "GET_LOCK"
-          : null;
+          : override === "UNLOCK_AND_RELOCK" ? "UNLOCK_AND_RELOCK"
+            : null;
   if (!operation) return NextResponse.json({ error: "Unsupported WOPI lock operation." }, { status: 501 });
-  if (operation !== "GET_LOCK" && (!lock || lock.length > 1024)) {
+  if (operation !== "GET_LOCK" && (!lock || lock.length > 1024 || (oldLock !== null && oldLock.length > 1024))) {
     return NextResponse.json({ error: "A valid WOPI lock identifier is required." }, { status: 400 });
   }
 
@@ -92,6 +94,7 @@ export async function POST(request: NextRequest, context: Context) {
     p_session_id: auth.session.id,
     p_operation: operation,
     p_lock_id: lock,
+    p_old_lock: oldLock,
   });
   if (error || !Array.isArray(data) || !data[0]) {
     return NextResponse.json({ error: "Lock service unavailable." }, { status: 503 });
