@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read=(path)=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
-const migration=read("supabase/migrations/20261212130000_paperpilot_office_wopi.sql");
+const migration=read("supabase/migrations/20261212084220_paperpilot_office_wopi.sql");
 const launch=read("app/api/office/sessions/route.ts");
 const exchange=read("app/api/office/sessions/exchange/route.ts");
 const wopi=read("app/api/office/wopi/files/[fileId]/route.ts");
@@ -12,6 +12,7 @@ const cloud=read("components/cloud-documents.tsx");
 const word=read("apps/word-studio/src/main.tsx");
 const presentation=read("apps/presentation-studio/src/main.tsx");
 const scanner=read("app/api/documents/[documentId]/revisions/[revisionId]/complete/route.ts");
+const account=read("app/account/page.tsx");
 
 test("WOPI persistence is private and service-role only",()=>{
   assert.match(migration,/create table if not exists public\.office_launch_codes/i);
@@ -59,7 +60,9 @@ test("both Office studios use PKCE and validate engine/WOPI origins",()=>{
   assert.match(cloud,/PAPERPILOT_OFFICE_LAUNCH/);
 });
 
-test("scanner promotion advances Office sessions only after a clean promotion",()=>{
+test("sign-out revokes Office sessions and scanner promotion advances clean sessions",()=>{
+  assert.match(account,/from\("office_sessions"\)/);
+  assert.match(account,/lock_id: null, lock_expires_at: null/);
   assert.match(scanner,/eq\("pending_revision_id", revisionId\)/);
   assert.match(scanner,/revision_id: revisionId, pending_revision_id: null/);
 });
