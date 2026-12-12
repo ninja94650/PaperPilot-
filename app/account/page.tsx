@@ -35,12 +35,20 @@ export default async function AccountPage() {
     const { data: { user } } = await client.auth.getUser();
     if (user && (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY)) {
       const admin = createAdminClient();
-      const { error } = await admin.from("studio_sessions")
-        .update({ revoked_at: new Date().toISOString() })
+      const revokedAt = new Date().toISOString();
+      const { error: studioError } = await admin.from("studio_sessions")
+        .update({ revoked_at: revokedAt })
         .eq("owner_id", user.id)
         .is("revoked_at", null);
-      if (error && error.code !== "PGRST205" && error.code !== "42P01") {
-        throw new Error("PaperPilot could not revoke your active studio sessions. Please retry signing out.");
+      const { error: officeError } = await admin.from("office_sessions")
+        .update({ revoked_at: revokedAt, lock_id: null, lock_expires_at: null })
+        .eq("owner_id", user.id)
+        .is("revoked_at", null);
+      if (
+        (studioError && studioError.code !== "PGRST205" && studioError.code !== "42P01") ||
+        (officeError && officeError.code !== "PGRST205" && officeError.code !== "42P01")
+      ) {
+        throw new Error("PaperPilot could not revoke your active studio and Office sessions. Please retry signing out.");
       }
     }
     await client.auth.signOut();
