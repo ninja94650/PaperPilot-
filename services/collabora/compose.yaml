@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     cap_add: [MKNOD]
     environment:
-      - aliasgroup1=https://paperpilot-ninja94650-5268.vercel.app:443
+      - aliasgroup1=${PAPERPILOT_ORIGIN}:443
       - username=${COLLABORA_ADMIN_USER}
       - password=${COLLABORA_ADMIN_PASSWORD}
       - extra_params=--o:ssl.enable=false --o:ssl.termination=true --o:welcome.enable=false
