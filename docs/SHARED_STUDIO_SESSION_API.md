@@ -94,3 +94,24 @@ repurpose the existing processing revision table. The live project was inspected
 - Word and Presentation remain fail-closed until the WOPI host and Office engine are configured. Their current frontend expects a WOPI launch response, not this generic studio session response.
 - The API does not enable the existing cloud upload UI or sign download links.
 - The Supabase project is `ACTIVE_HEALTHY`; migration `paperpilot_shared_studio_sessions` is applied and verified. No user documents existed in the live `documents` table at migration time.
+
+
+## Office WOPI / Collabora integration
+
+Word and Presentation use a separate WOPI capability path; the generic studio bearer token is never reused as a WOPI token.
+
+- Authenticated main-app launch: POST /api/office/sessions creates a 60-second PKCE-bound one-time launch code for a clean DOCX/PPTX revision.
+- Studio exchange: POST /api/office/sessions/exchange atomically consumes the code and issues a 15-minute opaque WOPI access token. Only its SHA-256 hash is stored.
+- WOPI CheckFileInfo: GET /api/office/wopi/files/:sessionId.
+- WOPI GetFile: GET /api/office/wopi/files/:sessionId/contents.
+- WOPI PutFile and lock operations: POST /api/office/wopi/files/:sessionId with X-WOPI-Override and lock headers.
+- WOPI lock state is held in office_sessions and changed through a service-role-only atomic SQL function. A lock mismatch returns 409 and the current X-WOPI-Lock.
+- PutFile validates bounded ZIP/OOXML structure, requires the session lock, and writes only to documents-quarantine. One unscanned save is allowed per session.
+- On clean scanner promotion, the session advances to the new clean revision and its lock is cleared. Rejected candidates clear the pending save and keep the old clean revision pinned.
+- Sign-out revokes both generic studio sessions and WOPI sessions.
+
+The WOPI migration is separate and not yet applied: 20261212130000_paperpilot_office_wopi.sql. Inspect the live schema and migration history before applying it. Do not apply it to production until the preview API has passed CI and the live schema is confirmed compatible.
+
+The Collabora CODE container is in services/collabora and binds to loopback only. A secure HTTPS tunnel/reverse proxy is still required. Set PAPERPILOT_COLLABORA_ORIGIN server-side and VITE_OFFICE_ENGINE_ORIGIN in both Office preview projects to the exact HTTPS engine origin. The main project also needs exact PAPERPILOT_WORD_STUDIO_ORIGIN and PAPERPILOT_PRESENTATION_STUDIO_ORIGIN values. Do not use a placeholder origin.
+
+The Windows PC, Docker container, tunnel, scanner worker and their secrets have not been started/configured by this code change. While any required service is offline, Office editing remains unavailable and unscanned revisions remain quarantined.
