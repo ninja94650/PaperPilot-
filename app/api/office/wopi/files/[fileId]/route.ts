@@ -1,6 +1,8 @@
 import { NextResponse,type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sha256 } from "@/lib/studio-api";
+import { preflightOfficeZip } from "@/lib/office-archive-policy";
+import { unzipSync } from "fflate";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 type Ctx={params:Promise<{fileId:string}>};const MAX=20*1024*1024;
 async function getSession(req:NextRequest,id:string){const t=req.nextUrl.searchParams.get("access_token");if(!t||t.length<40||t.length>128)return null;const admin=createAdminClient();const {data:s,error}=await admin.from("office_sessions").select("id,owner_id,document_id,revision_id,pending_revision_id,studio,expires_at,revoked_at").eq("id",id).eq("token_hash",sha256(t)).is("revoked_at",null).gt("expires_at",new Date().toISOString()).maybeSingle();return error||!s?null:{admin,s};}
@@ -26,6 +28,12 @@ export async function POST(req:NextRequest,ctx:Ctx){
  const declared=Number(req.headers.get("content-length")||0);if(declared>MAX)return NextResponse.json({error:"File exceeds 20 MB."},{status:413});const bytes=new Uint8Array(await req.arrayBuffer());if(!bytes.length||bytes.length>MAX)return NextResponse.json({error:"Invalid file size."},{status:413});
  const mime=a.s.studio==="word"?"application/vnd.openxmlformats-officedocument.wordprocessingml.document":"application/vnd.openxmlformats-officedocument.presentationml.presentation",ext=a.s.studio==="word"?"docx":"pptx";
  if(bytes[0]!==0x50||bytes[1]!==0x4b)return NextResponse.json({error:"Invalid Office ZIP signature."},{status:415});
+ try {
+  preflightOfficeZip(bytes);
+  const entries=unzipSync(bytes);
+  const required=a.s.studio==="word"?["[Content_Types].xml","word/document.xml"]:["[Content_Types].xml","ppt/presentation.xml"];
+  if(required.some((name)=>!entries[name]))throw new Error("Required OOXML package part is missing.");
+ } catch { return NextResponse.json({error:"The saved file is not a valid, safe OOXML document package."},{status:415}); }
  const {data:p,error:pe}=await a.admin.from("studio_document_revisions").select("revision_number").eq("id",a.s.revision_id).eq("document_id",a.s.document_id).eq("status","clean").maybeSingle();if(pe||!p)return NextResponse.json({error:"Pinned parent revision unavailable."},{status:409});
  const rid=crypto.randomUUID(),path=a.s.owner_id+"/"+a.s.document_id+"/"+rid+"."+ext;
  const {error:ue}=await a.admin.storage.from("documents-quarantine").upload(path,new Blob([bytes],{type:mime}),{contentType:mime,cacheControl:"0",upsert:false});if(ue)return NextResponse.json({error:"Could not quarantine Office save."},{status:503});
