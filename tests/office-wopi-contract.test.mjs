@@ -24,7 +24,7 @@ test("WOPI persistence is private and service-role only",()=>{
 
 test("Office launch is authenticated, revision-pinned and PKCE-bound",()=>{
   assert.match(launch,/auth\.auth\.getUser\(\)/);
-  assert.match(launch,/status!=="clean"/);
+  assert.match(launch,/revision\.status\s*!==\s*"clean"/);
   assert.match(launch,/code_challenge/);
   assert.match(launch,/studio_origin:studioOrigin/);
   assert.match(exchange,/eq\("studio_origin",origin\)/);
