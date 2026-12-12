@@ -88,6 +88,9 @@ export default function CloudDocuments({ documents }: { documents: DocumentRow[]
         });
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || "The secure launch could not be created.");
+        if (typeof payload.studioOrigin !== "string" || new URL(payload.studioOrigin).origin !== studioOrigin) {
+          throw new Error("The server and studio origins do not match. Check the exact preview environment configuration.");
+        }
         popup.postMessage({ type: officeStudio ? "PAPERPILOT_OFFICE_LAUNCH" : "PAPERPILOT_STUDIO_LAUNCH", launchCode: payload.launchCode }, studioOrigin);
         setMessage("Secure launch code delivered. The document remains protected by its studio session.");
       } catch (error) {
