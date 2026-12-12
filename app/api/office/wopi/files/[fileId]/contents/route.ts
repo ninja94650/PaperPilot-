@@ -154,6 +154,20 @@ export async function POST(request: NextRequest, context: Context) {
 
   const revisionId = crypto.randomUUID();
   const storagePath = auth.session.owner_id + "/" + auth.session.document_id + "/" + revisionId + "." + extension;
+  const { data: updatedSession, error: sessionUpdateError } = await auth.admin
+    .from("office_sessions")
+    .update({ pending_revision_id: revisionId, updated_at: new Date().toISOString() })
+    .eq("id", auth.session.id)
+    .eq("revision_id", auth.session.revision_id)
+    .is("pending_revision_id", null)
+    .is("revoked_at", null)
+    .gt("expires_at", new Date().toISOString())
+    .select("id")
+    .maybeSingle();
+  if (sessionUpdateError || !updatedSession) {
+    return NextResponse.json({ error: "Save reservation conflict; reopen the editor." }, { status: 409 });
+  }
+
   const blob = new Blob([
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
   ], { type: mimeType });
@@ -162,7 +176,10 @@ export async function POST(request: NextRequest, context: Context) {
     cacheControl: "0",
     upsert: false,
   });
-  if (uploadError) return NextResponse.json({ error: "Could not quarantine Office save." }, { status: 503 });
+  if (uploadError) {
+    await auth.admin.from("office_sessions").update({ pending_revision_id: null }).eq("id", auth.session.id).eq("pending_revision_id", revisionId);
+    return NextResponse.json({ error: "Could not quarantine Office save." }, { status: 503 });
+  }
 
   const { error: insertError } = await auth.admin.from("studio_document_revisions").insert({
     id: revisionId,
@@ -179,19 +196,8 @@ export async function POST(request: NextRequest, context: Context) {
   });
   if (insertError) {
     await auth.admin.storage.from("documents-quarantine").remove([storagePath]);
+    await auth.admin.from("office_sessions").update({ pending_revision_id: null }).eq("id", auth.session.id).eq("pending_revision_id", revisionId);
     return NextResponse.json({ error: "Could not register Office save." }, { status: 503 });
-  }
-
-  const { data: updatedSession, error: sessionUpdateError } = await auth.admin
-    .from("office_sessions")
-    .update({ pending_revision_id: revisionId, updated_at: new Date().toISOString() })
-    .eq("id", auth.session.id)
-    .is("pending_revision_id", null)
-    .eq("revision_id", auth.session.revision_id)
-    .select("id")
-    .maybeSingle();
-  if (sessionUpdateError || !updatedSession) {
-    return NextResponse.json({ error: "Save reservation conflict; reopen the editor." }, { status: 409 });
   }
 
   await auth.admin.from("studio_audit_events").insert({
